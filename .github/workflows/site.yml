@@ -1,0 +1,105 @@
+name: Build and deploy
+
+# Rebuilds every data file and publishes docs/ to footballtoolkit.com in one run.
+# The data isn't committed: each run starts from what the live site is serving
+# (so a tool whose source is down keeps its last good file), rebuilds, deploys.
+#
+# A full build takes about a minute, so it runs often instead of once a day:
+# every 20 minutes while games are being played, every 3 hours otherwise in
+# season, daily in the offseason. GitHub can start scheduled runs late under
+# load; frequent slots keep that from leaving the site stale for hours.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/20 17-23 * 9-12,1 0"    # Sunday games (UTC afternoon/evening)
+    - cron: "*/20 0-5 * 9-12,1 1,2,5"  # Sunday, Monday and Thursday night games
+    - cron: "*/20 17-23 * 12,1 6"      # late-season Saturday games
+    - cron: "7 */3 * 9-12,1 *"         # in season: injury news and line moves
+    - cron: "7 12 * 2-8 *"             # offseason
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write   # keepalive below
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.build.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Completed seasons never change: keep downloads + snapshots between runs.
+      # One cache per day so frequent runs don't pile up hundreds of copies.
+      - id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: nflverse-${{ steps.day.outputs.day }}
+          restore-keys: nflverse-
+
+      - run: pip install -r requirements.txt
+
+      - name: Start from the live data
+        run: python -m src.pull
+        continue-on-error: true
+
+      - name: Rebuild data
+        id: build
+        run: python -m src.export
+        continue-on-error: true
+
+      - name: Refuse to publish without data
+        run: test -s docs/data/meta.json && test -s docs/data/board.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      # Scheduled workflows in public repos switch off after 60 days without a
+      # commit, and data no longer gets committed. Re-enabling resets that clock.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/site.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        continue-on-error: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
+      # Pages' artifact API flakes now and then; one retry clears almost all of it.
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - name: Flag a failed rebuild
+        if: needs.build.outputs.built == 'failure'
+        run: |
+          echo "::error::Data rebuild failed; deployed the previous data with the current code. See the build job log."
+          exit 1

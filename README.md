@@ -1,6 +1,6 @@
 # Football Toolkit
 
-A static site with a handful of football tools. The data rebuilds every day during the season.
+A static site with a handful of football tools. In season the data rebuilds every 20 minutes while games are on and every 3 hours otherwise; daily in the offseason.
 
 - Breakout Board: players most likely to jump to a startable level the rest of the season, weighted toward cheap ones
 - Vegas Rankings: implied team totals from the spread and over/under, and each player's PPR/g scaled by them
@@ -18,6 +18,18 @@ python3 -m venv .venv
 .venv/bin/python -m src.export --tools-only  # skip the breakout model (faster)
 python3 -m http.server -d docs 8000
 ```
+
+Or, to work on the pages without rebuilding, grab what the live site is serving:
+
+```bash
+.venv/bin/python -m src.pull
+```
+
+## Deploying
+
+`.github/workflows/site.yml` rebuilds the data and deploys `docs/` to GitHub Pages in one run, on every push to
+`main` and on a schedule. The data isn't committed: each run starts from the live site's files, so a tool whose
+source is down keeps its last good file.
 
 ## Data
 
