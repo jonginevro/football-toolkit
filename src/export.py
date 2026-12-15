@@ -195,9 +195,24 @@ def table(df: pd.DataFrame, cols: dict[str, str]) -> dict:
             "rows": [[_clean(v) for v in row] for row in out.itertuples(index=False)]}
 
 
+def _scrub(o):
+    """NaN/inf/pd.NA -> null anywhere in the tree. Browsers reject bare NaN, so one
+    stray missing value would otherwise break a whole page."""
+    if isinstance(o, dict):
+        return {k: _scrub(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_scrub(v) for v in o]
+    if o is pd.NA or (isinstance(o, (float, np.floating)) and not math.isfinite(o)):
+        return None
+    if isinstance(o, np.generic):
+        return o.item()
+    return o
+
+
 def _write(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
+    # allow_nan=False: fail the build loudly rather than publish invalid JSON
+    path.write_text(json.dumps(_scrub(obj), separators=(",", ":"), ensure_ascii=False, allow_nan=False))
 
 
 COMMON = {

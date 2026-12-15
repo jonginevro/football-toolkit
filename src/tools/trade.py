@@ -53,6 +53,13 @@ def tier(v: float) -> int:
     return next(i + 1 for i, lo in enumerate(TIERS) if v >= lo)
 
 
+def _status(inj: pd.Series, sleeper_id) -> str | None:
+    """Sleeper injury tag, or None. Healthy players come back from Sleeper as
+    NaN, which must not reach the JSON (bare NaN makes the whole file unparseable)."""
+    v = inj.get(sleeper_id) if isinstance(sleeper_id, str) else None
+    return v if isinstance(v, str) and v else None
+
+
 def build(season: int, current: int) -> dict:
     weeks, prev = [], None
     inj = players.injuries()
@@ -64,7 +71,7 @@ def build(season: int, current: int) -> dict:
         rows = [[r.gsis_id, r.name, r.position, r.team, float(r.value),
                  None if pd.isna(r.trend) else round(float(r.trend), 1), tier(r.value),
                  round(float(r.est_ppg), 1), int(r.games), None if pd.isna(r.ecr) else int(r.ecr),
-                 (inj.get(r.sleeper_id) if live and isinstance(r.sleeper_id, str) else None)]
+                 _status(inj, r.sleeper_id) if live else None]
                 for r in df.itertuples()]
         weeks.append({"week": wk, "ecr_date": ecr_date, "rows": rows})
         prev = df.set_index("gsis_id")["value"]
