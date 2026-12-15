@@ -239,7 +239,7 @@
 
   function playerCell(r, withImg = true) {
     const img = withImg && r.headshot
-      ? `<img loading="lazy" src="${esc(r.headshot)}" alt="" onerror="this.style.visibility='hidden'">` : "";
+      ? `<img loading="lazy" decoding="async" src="${esc(FT.thumb(r.headshot))}" alt="" onerror="this.style.visibility='hidden'">` : "";
     const inj = FT.injTag(r.injury);
     const age = r.age ? ` · ${fmt(r.age)}y` : "";
     const yr = r.exp === 0 ? " · rookie" : ` · yr ${r.exp + 1}`;

@@ -37,7 +37,7 @@
     const maxV = Math.max(...S.players.map((r) => r.vegas), 1);
     $("#players tbody").innerHTML = list.slice(0, S.topN).map((r, i) => {
       const boost = (r.mult - 1) * 100;
-      const img = r.headshot ? `<img loading="lazy" src="${esc(r.headshot)}" alt="" onerror="this.style.visibility='hidden'">` : "";
+      const img = r.headshot ? `<img loading="lazy" decoding="async" src="${esc(FT.thumb(r.headshot))}" alt="" onerror="this.style.visibility='hidden'">` : "";
       return `<tr>
         <td class="num muted">${i + 1}</td>
         <td><div class="player">${img}<div><div class="nm">${esc(r.name)}${injTag(r.injury)}</div>

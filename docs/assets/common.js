@@ -130,6 +130,10 @@ window.FT = (() => {
     if (t) for (const [k, val] of Object.entries(teamAccents(t, mode))) root.style.setProperty(`--${k}`, val);
     root.dataset.mode = mode;
     root.style.colorScheme = mode;
+    try { // read back by the snippet in each page's <head>, so the first paint is already themed
+      localStorage.setItem("ft-theme-css", JSON.stringify({ mode, vars: t ? Object.fromEntries(
+        Object.entries(teamAccents(t, mode)).map(([k, v]) => [`--${k}`, v])) : {} }));
+    } catch (_) { /* private mode */ }
     const prof = document.getElementById("profile");
     if (prof) prof.innerHTML = profileHTML(th);
   }
@@ -197,11 +201,33 @@ window.FT = (() => {
     return +t === 0 ? (0).toFixed(d) : `${v > 0 ? "+" : "−"}${t}`;
   };
 
-  async function getJSON(path) {
-    const res = await fetch(new URL(`data/${path}`, ROOT), { cache: "no-cache" });
-    if (!res.ok) throw new Error(`${path}: ${res.status}`);
-    return res.json();
+  // <main> stays hidden (html.loading) until the page's first batch of data
+  // has arrived and been drawn, then fades in once instead of filling in piece by piece.
+  let inFlight = 0, revealed = false;
+  function reveal() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove("loading");
+    if (firstVisit) setTimeout(picker, 350); // first visit: ask for a team once the page is up
   }
+  document.documentElement.classList.add("loading");
+  setTimeout(reveal, 1500); // never hold the page longer than this
+
+  async function getJSON(path) {
+    inFlight++;
+    try {
+      const res = await fetch(new URL(`data/${path}`, ROOT), { cache: "no-cache" });
+      if (!res.ok) throw new Error(`${path}: ${res.status}`);
+      return await res.json();
+    } finally {
+      // the caller renders right after this resolves; two frames later it's on screen
+      if (--inFlight === 0) requestAnimationFrame(() => requestAnimationFrame(() => { if (!inFlight) reveal(); }));
+    }
+  }
+
+  /** NFL headshots come full size (megabytes); ask the image CDN for a thumbnail. */
+  const thumb = (url, px = 96) => (url && url.includes("static.www.nfl.com/image/upload/f_auto,q_auto/")
+    ? url.replace("f_auto,q_auto/", `f_auto,q_auto,w_${px}/`) : url);
 
   /** {cols, rows} -> array of objects */
   const rows = (t) => t.rows.map((r) => Object.fromEntries(t.cols.map((c, i) => [c, r[i]])));
@@ -269,7 +295,8 @@ window.FT = (() => {
   applyTheme(theme);
   document.addEventListener("DOMContentLoaded", () => {
     footer();
-    if (firstVisit) picker(); // first visit: ask which theme
+    // pages with no data to wait for
+    setTimeout(() => { if (!inFlight) requestAnimationFrame(() => { if (!inFlight) reveal(); }); }, 0);
   });
-  return { BRAND, ROOT, PAGES, TEAMS, picker, esc, fmt, signed, getJSON, rows, posTag, injTag, kickoff, updated };
+  return { BRAND, ROOT, PAGES, TEAMS, picker, thumb, esc, fmt, signed, getJSON, rows, posTag, injTag, kickoff, updated };
 })();
