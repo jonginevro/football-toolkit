@@ -97,14 +97,18 @@ def statuses(prod: pd.DataFrame, season: int, week: int, live: bool,
     return out
 
 
-def curve(status, injury, n: int) -> np.ndarray:
-    """Chance of playing each of the next `n` games."""
+def curve(status, injury, n: int, missed: int = 0) -> np.ndarray:
+    """Chance of playing each of the next `n` games. `missed`: his team's games
+    since he last played; a player already weeks into an IR stint is that much
+    closer to coming back."""
     if not isinstance(status, str) or status not in CURVES:
         return np.ones(n)
     c = CURVES[status]
     if status in ("Out", "Doubtful", "IR", "PUP") and isinstance(injury, str) \
             and any(k in injury.lower() for k in LONG):
         c = LONG_CURVE if status != "IR" else SEASON_OVER
+    if status in ("IR", "PUP") and c is not SEASON_OVER:
+        c = c[min(max(int(missed), 0), len(c) - 1):]
     c = np.asarray(c, dtype=float)
     return np.concatenate([c, np.repeat(c[-1], max(n - len(c), 0))])[:n]
 

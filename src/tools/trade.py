@@ -44,11 +44,18 @@ def odds(model, season: int, week: int) -> pd.DataFrame | None:
         return None
 
 
+EXTRA_PROJ = 5.0  # below the market but projected this many points: kept for sit/start
+
+
 def values(season: int, week: int, live: bool, news: dict | None = None, model=None) -> tuple[pd.DataFrame, str | None]:
+    """Every player's value and price going into `week`, best first. `on` marks
+    the market; the rest are kept only if they still project for EXTRA_PROJ+
+    points next game (sit/start)."""
     df, _, when = val.values(season, week, live, **((news or {}) if live else {}), breakout=odds(model, season, week))
     df["value"] = (df["value"] * 2).round() / 2
     df["market"] = (df["market"] * 2).round() / 2
-    df = df[(df["value"] >= MIN_VALUE) | (df["market"] >= MIN_VALUE)]
+    df["on"] = (df["value"] >= MIN_VALUE) | (df["market"] >= MIN_VALUE)
+    df = df[df["on"] | (df["next_proj"] >= EXTRA_PROJ)]
     return df.sort_values("value", ascending=False), when
 
 
@@ -61,35 +68,54 @@ def _r(v, d=1):
 
 
 def build(season: int, current: int, model=None) -> dict:
-    weeks, prev, heads = [], None, {}
+    weeks, prev, heads, extra = [], None, {}, []
     news = live_news()
     model = model if model is not None else train.load()
     for wk in range(1, current + 1):
         live = wk == current
         df, ecr_date = values(season, wk, live, news, model)
+        more, df = df[~df["on"]].copy(), df[df["on"]].copy()
         trend = df["gsis_id"].map(prev) if prev is not None else pd.Series(np.nan, index=df.index)
         df["trend"] = df["value"] - trend
-        rows = [[r.gsis_id, r.name, r.position, r.team, float(r.value),
+        rows = _rows(df)
+        weeks.append({"week": wk, "ecr_date": ecr_date, "rows": rows})
+        if live:
+            more["trend"] = np.nan
+            extra = _rows(more)
+            heads.update({i: h for i, h in zip(more["gsis_id"], more["headshot"]) if isinstance(h, str) and h})
+        prev = df.set_index("gsis_id")["value"]
+        heads.update({i: h for i, h in zip(df["gsis_id"], df["headshot"]) if isinstance(h, str) and h})
+    return _out(season, current, weeks, heads, extra)
+
+
+def _rows(df: pd.DataFrame) -> list:
+    return [[r.gsis_id, r.name, r.position, r.team, float(r.value),
                  _r(r.trend), val_tier(r.value),
                  round(float(r.est_ppg), 1), int(r.games), None if pd.isna(r.ecr) else int(r.ecr),
                  r.news if isinstance(r.news, str) else None,
                  _r(r.market), _r(r.edge), _r(r.ros), _r(r.next_proj), r.next_opp if isinstance(r.next_opp, str) else None,
                  _r(r.next_avail, 2), r.injury if isinstance(r.injury, str) else None, _r(r.boost),
-                 _r(r.bo_p, 3) if r.bo_p else None, _r(r.upside) if r.upside else None]
-                for r in df.itertuples()]
-        weeks.append({"week": wk, "ecr_date": ecr_date, "rows": rows})
-        prev = df.set_index("gsis_id")["value"]
-        heads.update({i: h for i, h in zip(df["gsis_id"], df["headshot"]) if isinstance(h, str) and h})
+                 _r(r.bo_p, 3) if r.bo_p else None, _r(r.upside) if r.upside else None,
+                 _r(r.next_matchup, 2), _r(r.sd), None if pd.isna(r.next_week) else int(r.next_week)]
+            for r in df.itertuples()]
+
+
+def _out(season, current, weeks, heads, extra) -> dict:
     return {
         "season": season, "current": current, "tiers": TIERS,
         "settings": {"scale": val.SCALE, "replacement": val.REPLACEMENT_RANK, "end_week": val.FANTASY_END,
                      "transfer": val.TRANSFER},
         # injury: the status (Questionable, Out, IR...), injury_part: what's hurt,
         # boost: rest-of-season points he picks up from injured teammates,
-        # breakout: the Breakout Board's chance he breaks out, upside: value he'd gain if he does
+        # breakout: the Breakout Board's chance he breaks out, upside: value he'd gain if he does,
+        # proj/opp/avail/matchup/next_week: his next game (expected PPR incl. the chance he sits,
+        # opponent, chance he plays, matchup multiplier, week), sd: game-to-game spread of his PPR
         "cols": ["id", "name", "pos", "team", "value", "trend", "tier", "ppg", "games", "ecr", "injury",
-                 "market", "edge", "ros", "proj", "opp", "avail", "injury_part", "boost", "breakout", "upside"],
+                 "market", "edge", "ros", "proj", "opp", "avail", "injury_part", "boost", "breakout", "upside",
+                 "matchup", "sd", "next_week"],
         "weeks": weeks,
+        # this week's players below the market who still project to matter (sit/start)
+        "extra": extra,
         # player id -> headshot URL, once per player rather than in every week's rows
         "headshots": {i: heads[i] for i in sorted(heads)},
     }

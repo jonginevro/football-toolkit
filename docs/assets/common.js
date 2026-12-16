@@ -19,6 +19,10 @@ window.FT = (() => {
   const PAGES = [
     { key: "trade", cat: "fantasy", href: "trade/", label: "Trade Market",
       blurb: "Every player priced like a stock: redraft trade values with charts, highs, lows and weekly change." },
+    { key: "calc", cat: "fantasy", href: "calc/", label: "Trade Calculator",
+      blurb: "Put both sides of a deal on the scale with our values, see what the experts would say, and what evens it out." },
+    { key: "sitstart", cat: "fantasy", href: "sitstart/", label: "Sit or Start",
+      blurb: "Who to start this week: our projections with matchup, injury odds and each player's range, head to head." },
     { key: "breakouts", cat: "fantasy", href: "breakouts/", label: "Breakout Board",
       blurb: "Who's most likely to jump to a startable level over the rest of the season, weighted by how cheap they are." },
     { key: "survivor", cat: "pools", href: "survivor/", label: "Survivor Helper",

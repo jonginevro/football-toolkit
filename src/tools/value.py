@@ -77,6 +77,22 @@ def _rate(season: int, before_week: int, prod: pd.DataFrame) -> pd.Series:
     return (pts + rs) / (prod["games"] + players.PRIOR_GAMES + rc)
 
 
+SD_CV = 0.55       # a typical game-to-game spread, as a share of the per-game rate
+SD_GAMES = 4
+
+
+def _spread(season: int, before_week: int, prod: pd.DataFrame) -> pd.Series:
+    """Game-to-game standard deviation of his PPR, shrunk toward SD_CV x rate
+    (as if SD_GAMES typical games were added), for sit/start ranges."""
+    s = snap.season_stats(season)
+    s = s[s["week"] < before_week]
+    g = s.groupby("player_id")["ppr"].agg(["var", "count"])
+    n = prod["gsis_id"].map(g["count"]).fillna(0)
+    var = prod["gsis_id"].map(g["var"]).fillna(0)
+    prior = (SD_CV * prod["rate"].clip(lower=1)) ** 2
+    return np.sqrt(((n - 1).clip(lower=0) * var + SD_GAMES * prior) / ((n - 1).clip(lower=0) + SD_GAMES))
+
+
 def _opponents(season: int) -> pd.DataFrame:
     g = schedule.season_games(season)
     home = g[["week", "home_team", "away_team"]].set_axis(["week", "team", "opp"], axis=1)
@@ -123,6 +139,7 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
     before = week + 1 if live else week
     prod = players.production(season, before)
     prod["rate"] = _rate(season, before, prod)
+    prod["sd"] = _spread(season, before, prod)
     if live and adds is not None:
         prod["rate"] = news.buzz(prod, adds, drops if drops is not None else pd.Series(dtype=float))
     prod["bo_p"], prod["bo_target"] = 0.0, np.nan
@@ -158,8 +175,16 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
 
     # availability, game by game
     n_left = int(games["n"].max()) + 1 if len(games) else 0
-    curves = {i: news.curve(s, inj, n_left) for i, s, inj in
-              prod[["gsis_id", "news", "injury"]].itertuples(index=False)}
+    stats = snap.season_stats(season)
+    stats = stats[stats["week"] < before]
+    last = stats.groupby("player_id")["week"].max()
+    played = _opponents(season)
+    played = played[played["week"] < before].groupby("team")["week"].apply(list)
+    def missed(i, team):
+        lw = last.get(i)
+        return sum(1 for w in played.get(team, []) if lw is None or w > lw) if lw is not None else 0
+    curves = {i: news.curve(s, inj, n_left, missed(i, t)) for i, t, s, inj in
+              prod[["gsis_id", "team", "news", "injury"]].itertuples(index=False)}
     games["avail"] = [curves[i][n] for i, n in zip(games["gsis_id"], games["n"])]
     games["base"] = games["rate"] * games["matchup"]
     games["proj"] = games["base"] * games["avail"]

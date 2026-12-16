@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sit or Start</title>
+<meta name="description" content="Who to start this week: our PPR projections with matchup, Vegas, injury odds and each player's range, head to head." />
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+<body>
+<header class="topbar" id="topbar" data-page="sitstart"></header>
+<script src="../assets/common.js"></script>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow" id="asof">Loading…</p>
+    <h2>Sit or <em>start</em></h2>
+    <p>Add the players you're choosing between. They're ranked by what we project for their next game, with the
+      matchup, the chance they play, and how wide their range is.</p>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div id="ss-pick" style="flex:1;min-width:240px"></div>
+      <label class="weekpick">Start <select id="ss-n"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <button type="button" id="ss-clear">Clear</button>
+    </div>
+    <div id="ss-out"><p class="muted">Add two or more players to compare.</p></div>
+  </section>
+
+  <section class="panel prose spaced-top">
+    <h3>How the projections work</h3>
+    <p>They're the same game-by-game projections behind every <a href="../trade/">Trade Market</a> value: his PPR per
+      game (this season, last season like four games, recent games counted twice), times the matchup (what the
+      defense has allowed to his position, and Vegas' implied total for his team when there's a line), plus any
+      workload he picks up from an injured teammate.</p>
+    <p><b>Projection</b> is what to expect including the chance he sits. <b>Range</b> is his likely outcomes if he
+      plays (roughly the 10th to 90th percentile, from how much his scoring swings game to game). <b>Beats next</b>
+      is the chance he outscores the player ranked just below him. A player who's questionable or worse is
+      flagged; check the news before kickoff.</p>
+  </section>
+</main>
+
+<footer><p>Projections: <a href="../trade/">Trade Market</a>. <span id="generated"></span></p></footer>
+
+<script src="../assets/values.js"></script>
+<script src="sitstart.js"></script>
+</body>
+</html>
