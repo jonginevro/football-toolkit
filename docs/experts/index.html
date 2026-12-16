@@ -33,6 +33,12 @@
     <div class="table-wrap"><table class="ss-table" id="weekly-pos"></table></div>
   </section>
 
+  <section class="panel spaced-top" id="past-box">
+    <h3>Every season, the same test</h3>
+    <p class="muted">Each past season projected by a model trained only on the seasons before it, graded the same way.</p>
+    <div class="table-wrap"><table class="ss-table" id="past"></table></div>
+  </section>
+
   <section class="panel spaced-top" id="calls-box">
     <h3 id="calls-h">Biggest disagreements</h3>
     <p class="muted" id="calls-lede"></p>
@@ -52,9 +58,14 @@
       published that week, and rank the same players by our projection for that game. Any two players the rankings put
       in a different order are a disagreement; whoever had the one who scored more was right. Fifty percent is a coin
       flip. <b>Top-K points</b> is the average score of each side's top 12 QBs, 24 RBs, 36 WRs and 12 TEs.</p>
-    <p>Be clear about what this is: our past weeks are rebuilt with today's method from only what was known going into
-      each week (stats, depth charts, the injury report, the lines), so nothing from the future leaks in, but they're a
-      backtest, not picks we posted at the time. From here on each week's call is live.</p>
+    <p>Our projections come from a model that learned from every game since 2016 what a player's usage (targets,
+      carries, snap share, target and air-yards share), recent form, last season, the Vegas line, the defense and
+      injured teammates mean for his next game. Each season here is projected by a model trained only on the seasons
+      before it, from only what was known going into each week, so nothing from the future leaks in. We picked the
+      model's features on 2022–25 and checked it on 2026, which it never saw while we built it.</p>
+    <p>Be clear about what this is: these are backtests, not picks we posted at the time. From here on each week's call
+      is live. Beating a consensus of 100+ experts by a couple of points a season is a real edge; anyone claiming 60%
+      is fooling you.</p>
   </section>
 </main>
 

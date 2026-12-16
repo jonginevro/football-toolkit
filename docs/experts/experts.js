@@ -13,13 +13,16 @@
     const w = d.weekly, r = d.ros;
     const wp = pct(sum(w, "right"), sum(w, "pairs")), rp = pct(sum(r, "right"), sum(r, "pairs"));
     const last = w.filter((x) => x.week === d.played), lp = pct(sum(last, "right"), sum(last, "pairs"));
+    const past = d.past || [], pp = pct(sum(past, "right"), sum(past, "pairs"));
+    const seasons = [...new Set(past.map((x) => x.season))];
+    const seasonsWon = seasons.filter((s) => { const xs = past.filter((x) => x.season === s); return sum(xs, "right") > sum(xs, "pairs") / 2; }).length;
     const weeksWon = [...new Set(w.map((x) => x.week))].filter((wk) => {
       const xs = w.filter((x) => x.week === wk); return sum(xs, "right") > sum(xs, "pairs") / 2;
     }).length;
     $("#tiles").innerHTML = `
       <div><dt>START/SIT CALLS RIGHT</dt><dd class="chg ${cls(wp)}">${pctTxt(wp)}</dd><span class="muted">of ${sum(w, "pairs").toLocaleString()} disagreements, weeks 1–${d.played}</span></div>
       <div><dt>WEEKS WE WON</dt><dd>${weeksWon} of ${new Set(w.map((x) => x.week)).size}</dd><span class="muted">more right than wrong</span></div>
-      <div><dt>LAST WEEK</dt><dd class="chg ${cls(lp)}">${pctTxt(lp)}</dd><span class="muted">week ${d.played}</span></div>
+      <div><dt>PAST SEASONS (2022–25)</dt><dd class="chg ${cls(pp)}">${pctTxt(pp)}</dd><span class="muted">of ${sum(d.past, "pairs").toLocaleString()} disagreements, ${seasonsWon} of ${seasons.length} seasons won</span></div>
       <div><dt>REST-OF-SEASON VALUES</dt><dd class="chg ${cls(rp)}">${pctTxt(rp)}</dd><span class="muted">of ${sum(r, "pairs").toLocaleString()} disagreements</span></div>`;
   }
 
@@ -45,6 +48,17 @@
     }).join("");
     $("#weekly-pos").innerHTML = `<thead><tr><th>POS</th><th class="num">DISAGREEMENTS</th><th class="num">WE WERE RIGHT</th>
       <th class="num">OUR TOP-K PTS</th><th class="num">THEIR TOP-K PTS</th><th class="num">DIFF</th></tr></thead><tbody>${rows}</tbody>`;
+  }
+
+  function pastTable(d) {
+    const seasons = [...new Set((d.past || []).map((x) => x.season))].sort();
+    if (!seasons.length) { $("#past-box").hidden = true; return; }
+    const row = (label, xs) => { const p = pct(sum(xs, "right"), sum(xs, "pairs"));
+      return `<tr><td>${label}</td><td class="num">${sum(xs, "pairs").toLocaleString()}</td><td class="num"><span class="chg ${cls(p)}">${pctTxt(p)}</span></td>
+        ${POS.map((pos) => { const q = xs.filter((x) => x.pos === pos), pq = pct(sum(q, "right"), sum(q, "pairs")); return `<td class="num ss-hide"><span class="chg ${cls(pq)}">${pctTxt(pq)}</span></td>`; }).join("")}</tr>`; };
+    $("#past").innerHTML = `<thead><tr><th>SEASON</th><th class="num">DISAGREEMENTS</th><th class="num">WE WERE RIGHT</th>${POS.map((p) => `<th class="num ss-hide">${p}</th>`).join("")}</tr></thead>
+      <tbody>${seasons.map((s) => row(s, d.past.filter((x) => x.season === s))).join("")}
+      ${row(`${d.season} so far`, d.weekly)}</tbody>`;
   }
 
   function rosTable(d) {
@@ -83,7 +97,7 @@
     const d = await FT.getJSON("experts.json");
     $("#asof").textContent = `Fantasy · ${d.season} · graded through week ${d.played}`;
     $("#generated").textContent = `${FT.updated(d.generated)}.`;
-    tiles(d); weeklyChart(d); calls(d); rosTable(d);
+    tiles(d); weeklyChart(d); pastTable(d); calls(d); rosTable(d);
   }
   init();
 })();

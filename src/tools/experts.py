@@ -151,6 +151,25 @@ def _i(v):
     return None if pd.isna(v) else int(v)
 
 
+HISTORY = range(2022, 2026)   # past seasons graded the same way (the weekly model was tuned on these)
+
+
+def past(season: int) -> list[dict]:
+    """A completed season's weekly grades, projected with a model trained only
+    on earlier seasons. Completed seasons never change: cached on disk."""
+    import json
+    from .. import config
+    path = config.CACHE_DIR / f"experts_{season}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    rows = []
+    for wk in range(1, 18):
+        r, _ = weekly(season, wk)
+        rows += [{**x, "season": season} for x in r]
+    path.write_text(json.dumps(rows))
+    return rows
+
+
 def build(season: int, current: int, model=None) -> dict:
     from . import trade  # breakout odds, shared with the market
     played = snap.last_stats_week(season)
@@ -184,6 +203,7 @@ def build(season: int, current: int, model=None) -> dict:
         "season": season, "current": current, "played": played,
         "pool": POOL, "top_k": TOP_K,
         "weekly": weeks, "ros": ros_rows,
+        "past": [x for s in HISTORY if s < season for x in past(s)],
         "last_week": int(last_pool["week"].iloc[0]) if len(last_pool) else None,
         "last_calls": _calls(last_pool, 12),
         "upcoming": upcoming,

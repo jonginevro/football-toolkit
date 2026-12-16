@@ -44,6 +44,7 @@ import pandas as pd
 
 from ..data import depth, market
 from ..model import snapshot as snap
+from ..model import weekly
 from . import news, players, schedule
 
 FANTASY_END = 17          # fantasy playoffs end here; week 18 doesn't count
@@ -54,7 +55,7 @@ VEGAS_WEIGHT = 0.7
 MATCHUP_RANGE = (0.75, 1.3)
 TRANSFER = 0.65
 TIER_SHARE = {1: 0.35, 2: 1.0, 3: 0.4}   # who soaks up an injured player's workload
-SCALE = 5.0
+SCALE = 7.5
 SOFT = 1.0
 # Replacement level = roughly the best player on waivers in a 12-team league
 # (about 15 rostered per team): a trade value is what a player adds over the
@@ -67,6 +68,18 @@ def horizon(week: int) -> int:
 
 
 def _rate(season: int, before_week: int, prod: pd.DataFrame) -> pd.Series:
+    """Per-game PPR rate in an average game: the learned weekly model
+    (model/weekly.py: usage, snap share, recent form, last season), falling back
+    to the blended points per game for anyone it has no row for."""
+    try:
+        learned = weekly.rates(season, before_week)
+    except Exception:
+        learned = pd.Series(dtype=float)
+    simple = _simple_rate(season, before_week, prod)
+    return prod["gsis_id"].map(learned).fillna(simple)
+
+
+def _simple_rate(season: int, before_week: int, prod: pd.DataFrame) -> pd.Series:
     """Per-game PPR rate with the last few games counted twice."""
     s = snap.season_stats(season)
     s = s[s["week"] < before_week].sort_values("week")
@@ -187,6 +200,17 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
               prod[["gsis_id", "team", "news", "injury"]].itertuples(index=False)}
     games["avail"] = [curves[i][n] for i, n in zip(games["gsis_id"], games["n"])]
     games["base"] = games["rate"] * games["matchup"]
+    # the learned model, game by game, where it has the player: his rate in an
+    # average game is scaled by what the model expects from this game's
+    # opponent, line and injured teammates (and by buzz/breakout adjustments)
+    try:
+        gm = weekly.game_rates(season, before, games)
+    except Exception:
+        gm = pd.DataFrame({"model": np.nan, "neutral": np.nan, "vac": 0.0}, index=games.index)
+    ok = gm["model"].notna() & (gm["neutral"] > 0.5)
+    games.loc[ok, "matchup"] = (gm.loc[ok, "model"] / gm.loc[ok, "neutral"]).clip(0.5, 2.0)
+    games.loc[ok, "base"] = games.loc[ok, "rate"] * games.loc[ok, "matchup"]
+    games["vac_in_model"] = gm["vac"].fillna(0.0) > 0
     games["proj"] = games["base"] * games["avail"]
 
     # next man up: missed points flow to healthy teammates at the position
@@ -205,6 +229,8 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
     # an injured star's workload can't make his backup better than the star
     star = grp["base"].transform(lambda b: b.max())
     games["boost"] = (TRANSFER * (vac - games["missed"]) * games["w"] / wsum).fillna(0.0)
+    # the model already counts teammates on that week's injury report
+    games.loc[games["vac_in_model"], "boost"] = 0.0
     games["boost"] = np.minimum(games["boost"], (star - games["base"]).clip(lower=0) * games["avail"])
     games["proj"] += games["boost"]
 

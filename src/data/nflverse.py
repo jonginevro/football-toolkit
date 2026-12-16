@@ -102,3 +102,19 @@ def injuries(season: int, force: bool = False) -> pd.DataFrame:
     except Exception:
         return pd.DataFrame(columns=INJURY_COLS)
     return df[df["game_type"] == "REG"].copy()
+
+
+def snap_counts(season: int, force: bool = False) -> pd.DataFrame:
+    """Offensive snap share per player-game (Pro Football Reference ids)."""
+    cols = ["season", "game_type", "week", "pfr_player_id", "team", "offense_pct"]
+    try:
+        df = _load(f"snaps_{season}", config.snap_counts_url(season), _ttl(season), force, columns=cols)
+    except Exception:
+        return pd.DataFrame(columns=cols)
+    return df[df["game_type"] == "REG"].copy()
+
+
+def pfr_ids() -> pd.Series:
+    """pfr_id -> gsis_id."""
+    p = _load("players_ids", config.PLAYERS_URL, 24 * 7, columns=["gsis_id", "pfr_id"])
+    return p.dropna().drop_duplicates("pfr_id").set_index("pfr_id")["gsis_id"]

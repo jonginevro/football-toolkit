@@ -49,6 +49,10 @@ def depth_chart_url(season: int) -> str:
     return f"{NFLVERSE}/depth_charts/depth_charts_{season}.parquet"
 
 
+def snap_counts_url(season: int) -> str:
+    return f"{NFLVERSE}/snap_counts/snap_counts_{season}.parquet"
+
+
 def injuries_url(season: int) -> str:
     return f"{NFLVERSE}/injuries/injuries_{season}.parquet"
 

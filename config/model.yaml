@@ -28,13 +28,13 @@ breakout:
 # (already priced in) and for players nobody would roster. All three are
 # sliders on the site; these are the defaults.
 # Backtested on the 2020-25 preseason boards priced with our preseason value
-# then: ~7.0 breakouts per top 20, vs 6.0 pricing by FantasyPros ECR (the old
-# default) and 5.8 ranking by chance alone. Picked by grid search on those same
-# seasons, so slightly optimistic; neighbours (175/0.3/0.1) score the same.
+# then: ~6.8 breakouts per top 20, vs 6.0 pricing by FantasyPros ECR and 5.8
+# ranking by chance alone. These are the defaults the board used with ECR,
+# unchanged, so the gain isn't from re-tuning on the same seasons.
 value:
-  floor: 0.1        # 1.0 = ignore price entirely
-  peak_rank: 200    # our value rank: ~ the last players on 12-team benches
-  sigma: 0.25       # width in log10(rank): ~110-360 at half strength
+  floor: 0.2        # 1.0 = ignore price entirely
+  peak_rank: 150    # our value rank: ~ the end of 12-team benches
+  sigma: 0.25       # width in log10(rank): ~85-265 at half strength
 
 # L2 regularization strength (higher = flatter, more conservative weights).
 l2: 1.0

@@ -559,7 +559,7 @@
         <a href="../trade/">our trade value</a> and the multiplier peaks around rank ${m.value.peak_rank} (cheap
         today, but rosterable) and fades for stars, who are priced in, and for players nobody would roster. On the
         ${m.history_seasons[0]}–${m.history_seasons.at(-1)} preseason boards, priced with our preseason values then, this
-        kept about 7 breakouts per top 20, against 6 when priced by FantasyPros' rankings and under 6 by chance
+        kept about 6.8 breakouts per top 20, against 6.0 when priced by FantasyPros' rankings and 5.8 by chance
         alone. Turn <em>Value emphasis</em> to 0% to rank by chance alone.</p>
       <p>It runs the other way too: the chance on this board goes into the trade value. A candidate's projection
         moves toward what a breakout would mean for him, by his chance of breaking out, so the market prices the jump

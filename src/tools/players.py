@@ -33,7 +33,7 @@ def _rosters(season: int) -> pd.DataFrame:
 def roster_asof(season: int, week: int) -> pd.DataFrame:
     """Active skill players and their team in the latest roster week <= `week`."""
     r = _rosters(season)
-    r = r[r["position"].isin(config.SKILL_POSITIONS)]
+    r = r[r["position"].isin(config.SKILL_POSITIONS) & r["gsis_id"].notna()]
     if r.empty:
         return pd.DataFrame(columns=["gsis_id", "team", "position", "full_name", "status", "sleeper_id", "headshot_url"])
     r = r[r["week"] <= week] if (r["week"] <= week).any() else r[r["week"] == r["week"].min()]
