@@ -86,3 +86,19 @@ def players(force: bool = False) -> pd.DataFrame:
     cols = ["gsis_id", "display_name", "position", "birth_date", "rookie_season",
             "draft_year", "draft_round", "draft_pick", "headshot"]
     return _load("players", config.PLAYERS_URL, 24 * 7, force, columns=cols)
+
+
+INJURY_COLS = ["season", "game_type", "team", "week", "gsis_id", "position", "full_name",
+               "report_primary_injury", "report_status", "practice_primary_injury", "practice_status"]
+
+
+def injuries(season: int, force: bool = False) -> pd.DataFrame:
+    """The league's official weekly injury reports (regular season): game status
+    (Questionable / Doubtful / Out, set Friday) and practice participation (from
+    Wednesday), with the injury. One row per player per week he was listed."""
+    try:
+        df = _load(f"injuries_{season}", config.injuries_url(season), _ttl(season), force,
+                   columns=INJURY_COLS)
+    except Exception:
+        return pd.DataFrame(columns=INJURY_COLS)
+    return df[df["game_type"] == "REG"].copy()

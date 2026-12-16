@@ -49,11 +49,15 @@ def depth_chart_url(season: int) -> str:
     return f"{NFLVERSE}/depth_charts/depth_charts_{season}.parquet"
 
 
+def injuries_url(season: int) -> str:
+    return f"{NFLVERSE}/injuries/injuries_{season}.parquet"
+
+
 PLAYERS_URL = f"{NFLVERSE}/players/players.parquet"
 
 # --- Sleeper API -------------------------------------------------------------
 SLEEPER_PLAYERS_URL = "https://api.sleeper.app/v1/players/nfl"
-SLEEPER_TRENDING_URL = "https://api.sleeper.app/v1/players/nfl/trending/{kind}"
+SLEEPER_TRENDING_URL = "https://api.sleeper.app/v1/players/nfl/trending/{kind}"  # kind: add | drop
 
 # --- ESPN fantasy (public, no auth): roster % and its 7-day change, all players
 ESPN_PLAYERS_URL = ("https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/"

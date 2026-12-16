@@ -19,16 +19,18 @@
   const tierVars = (t) => { const hs = [[150, 60], [125, 50], [85, 40], [54, 80], [40, 85], [26, 85], [8, 75], [350, 55]][t - 1] || [0, 0];
     return `--h:${hs[0]};--s:${hs[1]}%`; };
 
-  function status(r, live) {
-    if (!live) return '<span class="stat ok">—</span>';
+  const STATUS_LABEL = { DNP: "Missed practice", Limited: "Limited" };
+  function status(r) {
     if (!r.injury) return '<span class="stat ok">Active</span>';
-    const q = r.injury === "Questionable" || r.injury === "Doubtful";
-    return `<span class="stat ${q ? "q" : "out"}">${esc(r.injury)}</span>`;
+    const q = ["Questionable", "Doubtful", "DNP", "Limited"].includes(r.injury);
+    return `<span class="stat ${q ? "q" : "out"}" title="${esc(r.injury_part || "")}">${esc(STATUS_LABEL[r.injury] || r.injury)}</span>`;
   }
+  /** our value minus the experts' price, colored: positive = we like him more */
+  const edgeCell = (r) => (r.edge == null ? '<span class="s muted">—</span>'
+    : `<span class="chg ${Math.abs(r.edge) < 2 ? "flat" : dir(r.edge)}" title="Experts price him at ${fmt(r.market)}">${signed(r.edge)}</span>`);
 
   /* ---------------- market list ---------------- */
   function renderList() {
-    const live = S.week === S.data.current;
     const q = S.q.trim().toLowerCase();
     let list = weekRows(S.week).map((r) => {
       const h = history(r.id, S.week), seen = h.filter((x) => x != null);
@@ -36,23 +38,26 @@
     });
     if (S.pos !== "ALL") list = list.filter((r) => r.pos === S.pos);
     if (q) list = list.filter((r) => r.name.toLowerCase().includes(q) || r.team.toLowerCase() === q);
-    const key = { value: (r) => r.value, trend: (r) => r.trend ?? -999, season: (r) => r.season ?? -999, ppg: (r) => r.ppg }[S.sort];
+    const key = { value: (r) => r.value, trend: (r) => r.trend ?? -999, season: (r) => r.season ?? -999, ppg: (r) => r.ppg,
+      market: (r) => r.market ?? -999, edge: (r) => r.edge ?? -999 }[S.sort];
     list.sort((a, b) => key(b) - key(a));
 
     const th = (k, label) => `<button type="button" data-sort="${k}" class="${S.sort === k ? "on" : ""}">${label}</button>`;
     const head = `<div class="mk-grid mk-th" role="row"><span>#</span><span>PLAYER</span><span class="r">${th("value", "VALUE")}</span>
       <span class="r">${th("trend", "1W")}</span><span class="r">${th("season", "SEASON")}</span><span class="c">WK 1–${S.week}</span>
-      <span class="r">HIGH</span><span class="r">LOW</span><span class="r">${th("ppg", "PPG")}</span><span>STATUS</span></div>`;
+      <span class="r">HIGH</span><span class="r">LOW</span><span class="r">${th("market", "EXPERTS")}</span><span class="r">${th("edge", "EDGE")}</span>
+      <span class="r">${th("ppg", "PPG")}</span><span>STATUS</span></div>`;
     const body = list.map((r, i) => `<a class="mk-grid mk-row" href="${listingURL(r.id)}">
         <span class="rk">${i + 1}</span>
-        <span class="who">${avatar(S.heads[r.id], r.name, 36)}<span><span class="nm">${esc(r.name)}${injTag(live ? r.injury : null)}</span>
+        <span class="who">${avatar(S.heads[r.id], r.name, 36)}<span><span class="nm">${esc(r.name)}${injTag(r.injury)}</span>
           <span class="sub">${logo(r.team, 14)}${esc(r.pos)} · ${esc(r.team)} · <i class="tierdot" style="${tierVars(r.tier)}"></i> Tier ${r.tier}</span></span></span>
         <span class="v">${fmt(r.value)}</span>
         <span class="r">${chg(r.trend)}</span>
         <span class="r"><span class="chg ${dir(r.season)}">${r.season == null ? (r.fresh ? "New" : "—") : `${signed(r.season, 0)}%`}</span></span>
         <span class="c">${spark(r.h, 120, 30)}</span>
-        <span class="s">${fmt(r.hi)}</span><span class="s">${fmt(r.lo)}</span><span class="s">${fmt(r.ppg)}</span>
-        <span>${status(r, live)}</span></a>`).join("");
+        <span class="s">${fmt(r.hi)}</span><span class="s">${fmt(r.lo)}</span>
+        <span class="s">${r.market == null ? "—" : fmt(r.market)}</span><span class="r">${edgeCell(r)}</span><span class="s">${fmt(r.ppg)}</span>
+        <span>${status(r)}</span></a>`).join("");
     $("#mk-table").innerHTML = head + (body || '<p class="mk-empty">No players match.</p>');
   }
 
@@ -154,7 +159,7 @@
           <h2>${esc(firstName)} <em>${esc(rest.join(" "))}</em></h2>
           <div class="meta"><span>${fmt(r.ppg)} PPR/g</span><span aria-hidden="true">·</span><span>${r.games} games</span>
             ${r.ecr ? `<span aria-hidden="true">·</span><span>Expert rank ${r.ecr}</span>` : ""}
-            ${wk === d.current && r.injury ? `<span class="stat ${r.injury === "Questionable" ? "q" : "out"}">${esc(r.injury)}</span>` : ""}</div>
+            ${r.injury ? status(r) : ""}</div>
         </span></div>
         <div class="listing-price"><span>TRADE VALUE · WEEK ${wk}</span><b>${fmt(r.value)}</b>
           <span class="chg-pill ${dir(r.trend)}">${r.trend == null ? "New this week" : `${r.trend > 0 ? "▲" : r.trend < 0 ? "▼" : ""} ${signed(r.trend)} this week`}</span></div>
@@ -182,6 +187,19 @@
               <div><dt>FIRST PRICE</dt><dd>${fmt(first)}</dd></div><div><dt>SEASON CHANGE</dt><dd class="chg ${dir(pct)}">${pct == null ? `New wk ${h.findIndex((v) => v > 0) + 1}` : `${signed(pct, 0)}%`}</dd></div>
               <div><dt>SWINGS</dt><dd>±${fmt(vol)}/wk</dd></div><div><dt>${esc(r.pos)} RANK</dt><dd>#${posRank}</dd></div>
             </dl></div>
+          <div class="sidecard"><h3>Our value vs the experts</h3>
+            <dl class="sumgrid">
+              <div><dt>OUR VALUE</dt><dd>${fmt(r.value)}</dd></div>
+              <div><dt>EXPERT PRICE</dt><dd>${r.market == null ? "Unranked" : fmt(r.market)}</dd></div>
+              <div><dt>EDGE</dt><dd>${edgeCell(r)}</dd></div><div><dt>EXPERT RANK</dt><dd>${r.ecr ? `#${r.ecr}` : "—"}</dd></div>
+              <div><dt>NEXT GAME</dt><dd>${r.proj == null ? "—" : `${fmt(r.proj)} <span class="muted">vs ${esc(r.opp)}</span>`}</dd></div>
+              <div><dt>CHANCE HE PLAYS</dt><dd>${r.avail == null ? "—" : `${Math.round(r.avail * 100)}%`}</dd></div>
+              <div><dt>REST OF SEASON</dt><dd>${r.ros == null ? "—" : `${fmt(r.ros)} pts`}</dd></div>
+              <div><dt>FROM INJURIES</dt><dd>${r.boost ? `+${fmt(r.boost)} pts` : "—"}</dd></div>
+            </dl>
+            <p class="lede2" style="margin-top:12px">${r.edge == null ? "The experts don't rank him." : Math.abs(r.edge) < 2 ? "We and the experts agree."
+              : r.edge > 0 ? "We value him above the experts: a buy." : "The experts value him above us: a sell."}
+              ${r.boost ? " Part of his value is work he inherits from an injured teammate." : ""}</p></div>
           <div class="sidecard"><h3>Trades for about the same</h3><p class="lede2">The closest values on this week's market</p>
             ${comps.map((c) => `<a class="comp" href="${listingURL(c.id)}"><span class="who">${avatar(S.heads[c.id], c.name, 32)}<span>
               <span class="nm">${esc(c.name)}</span><span class="sub">${logo(c.team, 14)}${esc(c.pos)} · ${esc(c.team)}</span></span></span>
@@ -230,17 +248,22 @@
 
   function method() {
     const s = S.data.settings;
+    const rp = s.replacement;
     $("#trade-method").innerHTML = `
-      <p>Every player gets two ranks each week. The <b>market</b> rank is his spot in FantasyPros' overall expert
-        consensus from the snapshot published before that week (rest-of-season rankings once games start), so
-        quarterbacks land where a 1QB league prices them. The <b>production</b> rank orders players by points per
-        game above a replacement-level starter at their position (QB12, RB30, WR36, TE12), using this season's games
-        blended with last season's.</p>
-      <p>Each rank goes through the same curve, <code>${s.top} × e<sup>−(rank − 1) / ${s.decay}</sup></code>, and the value
-        is ${Math.round(s.market_weight * 100)}% market and ${Math.round((1 - s.market_weight) * 100)}% production, rounded
-        to the nearest half point. Trend is the change from the previous week. Past weeks are rebuilt
-        from what was known at the time, and the current week also counts games already played, so values move
-        after every game.</p>`;
+      <p>The value is <b>ours</b>: how many PPR points a week a player should add over the best player you could pick
+        up off waivers (about QB${rp.QB}, RB${rp.RB}, WR${rp.WR}, TE${rp.TE}) for the rest of the fantasy season, through
+        week ${s.end_week}, times ${s.scale}. The best players land near 100.</p>
+      <p>Each of his remaining games is projected from his points per game this season (last season counts like four
+        games, his last four games count twice), the defense he faces, and Vegas' implied total for his team when
+        there's a line. Then the news: the injury report and live injury tags turn into a chance he plays each game,
+        so a questionable tag costs a little, out costs a game, and IR or a season-ending injury costs the rest of the
+        season. The points an injured player will miss go to the healthy players behind him on the depth chart
+        (${Math.round(s.transfer * 100)}% of them, mostly to the backup). In the live week, a player being added in
+        thousands of leagues moves part of the way toward the lead role at his position before the report confirms it.</p>
+      <p><b>Experts</b> is the market price: FantasyPros' expert consensus rank, put on our scale (the experts' Nth player
+        gets the value of our Nth player). <b>Edge</b> is our value minus that price: positive means we like him more
+        than the experts do (buy), negative means less (sell). Past weeks are rebuilt from what was known at the time,
+        and the current week also counts games already played, so values move after every game and every report.</p>`;
   }
 
   async function init() {

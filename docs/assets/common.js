@@ -129,9 +129,11 @@ window.FT = (() => {
   const posTag = (pos) => `<span class="pos ${esc(pos)}">${esc(pos)}</span>`;
 
   function injTag(status) {
-    if (!status) return "";
-    const t = status === "Questionable" ? "Q" : status === "Doubtful" ? "D" : "O";
-    return `<span class="inj ${t}" title="${esc(status)}">${t}</span>`;
+    if (!status || status === "Limited") return "";
+    const t = status === "Questionable" || status === "DNP" ? "Q" : status === "Doubtful" ? "D" : "O";
+    const label = status === "DNP" ? "P" : t;
+    const title = status === "DNP" ? "Missed practice" : status;
+    return `<span class="inj ${t}" title="${esc(title)}">${label}</span>`;
   }
 
   function kickoff(iso, opts = {}) {

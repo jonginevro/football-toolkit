@@ -36,11 +36,11 @@ def roster_asof(season: int, week: int) -> pd.DataFrame:
     r = r[r["position"].isin(config.SKILL_POSITIONS)]
     if r.empty:
         return pd.DataFrame(columns=["gsis_id", "team", "position", "full_name", "status", "sleeper_id", "headshot_url"])
-    wk = r.loc[r["week"] <= week, "week"].max()
-    if pd.isna(wk):
-        wk = r["week"].min()
-    cur = r[(r["week"] == wk) & r["status"].isin(["ACT", "INA", "RES"])]
-    return cur.drop_duplicates("gsis_id")[["gsis_id", "team", "position", "full_name", "status",
+    r = r[r["week"] <= week] if (r["week"] <= week).any() else r[r["week"] == r["week"].min()]
+    # each team's latest roster week: a team on bye has no roster that week
+    last = r.groupby("team")["week"].transform("max")
+    cur = r[(r["week"] == last) & r["status"].isin(["ACT", "INA", "RES"])]
+    return cur.sort_values("week", ascending=False).drop_duplicates("gsis_id")[["gsis_id", "team", "position", "full_name", "status",
                                            "sleeper_id", "headshot_url"]]
 
 
