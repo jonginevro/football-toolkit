@@ -24,6 +24,27 @@ TIERS = [60, 40, 25, 15, 10, 6, 3.5, 1.5]
 MIN_VALUE = TIERS[-1]
 
 
+def ownership(season: int, df: pd.DataFrame, news: dict) -> pd.DataFrame:
+    """ESPN roster % (and its 7-day change) and the day's Sleeper adds, for the
+    waiver wire. Unknown stays unknown: no ESPN data means no roster %."""
+    from ..data import espn
+    df = df.copy()
+    try:
+        own = espn.ownership(season).drop_duplicates("espn_id").set_index("espn_id")
+    except Exception:
+        own = pd.DataFrame()
+    eid = df["espn_id"].astype("string").str.replace(r"\.0$", "", regex=True)
+    if len(own):
+        # off ESPN's list entirely = effectively unrostered
+        df["own"] = eid.map(own["rostered_pct"]).fillna(0.0)
+        df["own_chg"] = eid.map(own["rostered_chg"]).fillna(0.0)
+    else:
+        df["own"], df["own_chg"] = np.nan, np.nan
+    adds = news.get("adds")
+    df["adds"] = df["sleeper_id"].map(adds) if adds is not None and len(adds) else np.nan
+    return df
+
+
 def live_news() -> dict:
     """Sleeper's live injury tags and the last day's adds and drops."""
     try:
@@ -77,6 +98,9 @@ def build(season: int, current: int, model=None) -> dict:
         more, df = df[~df["on"]].copy(), df[df["on"]].copy()
         trend = df["gsis_id"].map(prev) if prev is not None else pd.Series(np.nan, index=df.index)
         df["trend"] = df["value"] - trend
+        if live:
+            df = ownership(season, df, news)
+            more = ownership(season, more, news)
         rows = _rows(df)
         weeks.append({"week": wk, "ecr_date": ecr_date, "rows": rows})
         if live:
@@ -96,7 +120,9 @@ def _rows(df: pd.DataFrame) -> list:
                  _r(r.market), _r(r.edge), _r(r.ros), _r(r.next_proj), r.next_opp if isinstance(r.next_opp, str) else None,
                  _r(r.next_avail, 2), r.injury if isinstance(r.injury, str) else None, _r(r.boost),
                  _r(r.bo_p, 3) if r.bo_p else None, _r(r.upside) if r.upside else None,
-                 _r(r.next_matchup, 2), _r(r.sd), None if pd.isna(r.next_week) else int(r.next_week)]
+                 _r(r.next_matchup, 2), _r(r.sd), None if pd.isna(r.next_week) else int(r.next_week),
+                 _r(getattr(r, "own", None)), _r(getattr(r, "own_chg", None)),
+                 None if pd.isna(getattr(r, "adds", np.nan)) else int(r.adds)]
             for r in df.itertuples()]
 
 
@@ -109,10 +135,11 @@ def _out(season, current, weeks, heads, extra) -> dict:
         # boost: rest-of-season points he picks up from injured teammates,
         # breakout: the Breakout Board's chance he breaks out, upside: value he'd gain if he does,
         # proj/opp/avail/matchup/next_week: his next game (expected PPR incl. the chance he sits,
-        # opponent, chance he plays, matchup multiplier, week), sd: game-to-game spread of his PPR
+        # opponent, chance he plays, matchup multiplier, week), sd: game-to-game spread of his PPR,
+        # own/own_chg: ESPN roster % and its 7-day change, adds: Sleeper adds in the last day (live week only)
         "cols": ["id", "name", "pos", "team", "value", "trend", "tier", "ppg", "games", "ecr", "injury",
                  "market", "edge", "ros", "proj", "opp", "avail", "injury_part", "boost", "breakout", "upside",
-                 "matchup", "sd", "next_week"],
+                 "matchup", "sd", "next_week", "own", "own_chg", "adds"],
         "weeks": weeks,
         # this week's players below the market who still project to matter (sit/start)
         "extra": extra,

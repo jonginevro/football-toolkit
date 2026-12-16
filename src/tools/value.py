@@ -206,11 +206,14 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
     try:
         gm = weekly.game_rates(season, before, games)
     except Exception:
-        gm = pd.DataFrame({"model": np.nan, "neutral": np.nan, "vac": 0.0}, index=games.index)
+        gm = pd.DataFrame({"model": np.nan, "neutral": np.nan, "novac": np.nan, "vac": 0.0}, index=games.index)
     ok = gm["model"].notna() & (gm["neutral"] > 0.5)
     games.loc[ok, "matchup"] = (gm.loc[ok, "model"] / gm.loc[ok, "neutral"]).clip(0.5, 2.0)
     games.loc[ok, "base"] = games.loc[ok, "rate"] * games.loc[ok, "matchup"]
     games["vac_in_model"] = gm["vac"].fillna(0.0) > 0
+    # points the model adds for injured teammates' work (scaled like the game)
+    vg = (gm["model"] - gm["novac"]).clip(lower=0) * games["rate"] / gm["neutral"].where(gm["neutral"] > 0.5)
+    games["vac_gain"] = vg.where(ok, 0.0).fillna(0.0)
     games["proj"] = games["base"] * games["avail"]
 
     # next man up: missed points flow to healthy teammates at the position
@@ -248,6 +251,7 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
     bo_edge = bo_base + games["boost"] / games["avail"].where(games["avail"] > 0, 1) - games["repl"]
     games["bo_gain"] = games["avail"] * SOFT * np.log1p(np.exp(bo_edge.clip(upper=60) / SOFT)) - games["gain"]
 
+    games["boost"] = games["boost"] + games["vac_gain"] * games["avail"]
     ros = games.groupby("gsis_id").agg(ros=("proj", "sum"), gain=("gain", "sum"), boost=("boost", "sum"),
                                        bo_gain=("bo_gain", "sum"), left=("proj", "size"))
     nxt = games[games["n"] == 0].set_index("gsis_id")

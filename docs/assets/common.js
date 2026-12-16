@@ -23,6 +23,8 @@ window.FT = (() => {
       blurb: "Put both sides of a deal on the scale with our values, see what the experts would say, and what evens it out." },
     { key: "sitstart", cat: "fantasy", href: "sitstart/", label: "Sit or Start",
       blurb: "Who to start this week: our projections with matchup, injury odds and each player's range, head to head." },
+    { key: "waivers", cat: "fantasy", href: "waivers/", label: "Waiver Wire",
+      blurb: "The best players most leagues have left on waivers: rest-of-season pickups, streamers, injury fill-ins and breakout stashes." },
     { key: "experts", cat: "fantasy", href: "experts/", label: "Us vs the Experts",
       blurb: "Our projections graded against the expert consensus every week: who was right when we disagreed." },
     { key: "breakouts", cat: "fantasy", href: "breakouts/", label: "Breakout Board",

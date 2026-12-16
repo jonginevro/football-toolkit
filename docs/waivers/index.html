@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Waiver Wire</title>
+<meta name="description" content="The best players most leagues have left on waivers, by our rest-of-season value and this week's projection: pickups, injury fill-ins and breakout stashes." />
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+<body>
+<header class="topbar" id="topbar" data-page="waivers"></header>
+<script src="../assets/common.js"></script>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow" id="asof">Loading…</p>
+    <h2>Waiver <em>wire</em></h2>
+    <p>The best players most leagues have left on waivers, by our values. Pick up for the rest of the season, stream for
+      this week, grab the backup whose starter just got hurt, or stash the breakout before he happens.</p>
+  </section>
+
+  <div class="mk-bar">
+    <div class="grp">
+      <div class="seg2" role="group" aria-label="List" id="tab-seg">
+        <button type="button" data-tab="ros">Best available</button><button type="button" data-tab="week">This week</button>
+        <button type="button" data-tab="fill">Injury fill-ins</button><button type="button" data-tab="stash">Breakout stashes</button></div>
+      <div class="seg2" role="group" aria-label="Position" id="pos-seg">
+        <button type="button" data-pos="ALL">All</button><button type="button" data-pos="QB">QB</button><button type="button" data-pos="RB">RB</button><button type="button" data-pos="WR">WR</button><button type="button" data-pos="TE">TE</button></div>
+    </div>
+    <div class="grp">
+      <label class="weekpick">Rostered under <select id="own-sel"><option value="25">25%</option><option value="40">40%</option><option value="50" selected>50%</option><option value="65">65%</option></select></label>
+    </div>
+  </div>
+
+  <section class="panel">
+    <p class="muted" id="tab-lede"></p>
+    <div class="table-wrap"><table class="ss-table" id="wv"></table></div>
+    <p class="note" id="own-note"></p>
+  </section>
+
+  <section class="panel prose spaced-top">
+    <h3>How the lists work</h3>
+    <p>Every player rostered in fewer than the chosen share of ESPN leagues is on the list (pick the share that matches
+      how deep your league is). <b>Best available</b> ranks them by our <a href="../trade/">trade value</a>: points a week
+      above a waiver-level player for the rest of the fantasy season. <b>This week</b> ranks by our projection for his
+      next game, for streaming. <b>Injury fill-ins</b> are players picking up work from an injured teammate, ranked by
+      the points that adds. <b>Breakout stashes</b> rank by the <a href="../breakouts/">Breakout Board's</a> chance he
+      breaks out times what it would add to his value.</p>
+    <p><b>Edge</b> is our value minus the experts' price: a big positive edge is a player we like more than the
+      consensus, so he's less likely to be claimed ahead of you.</p>
+  </section>
+</main>
+
+<footer><p>Values: <a href="../trade/">Trade Market</a> · Roster %: ESPN · Adds: Sleeper. <span id="generated"></span></p></footer>
+
+<script src="../assets/values.js"></script>
+<script src="waivers.js"></script>
+</body>
+</html>

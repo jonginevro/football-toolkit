@@ -319,7 +319,7 @@ def game_rates(season: int, before: int, games: pd.DataFrame) -> pd.DataFrame:
     teammates that week). `games` has gsis_id, week, team, position.
     Returns `model` (that game) and `neutral` (an average game) per row."""
     f = features(season)
-    out = pd.DataFrame({"model": np.nan, "neutral": np.nan, "vac": 0.0}, index=games.index)
+    out = pd.DataFrame({"model": np.nan, "neutral": np.nan, "novac": np.nan, "vac": 0.0}, index=games.index)
     if f.empty or games.empty:
         return out
     state = f[f["week"] == min(before, int(f["week"].max()))].drop_duplicates("gsis_id").set_index("gsis_id")
@@ -352,6 +352,10 @@ def game_rates(season: int, before: int, games: pd.DataFrame) -> pd.DataFrame:
     for c in vac_cols:
         neutral[c] = 0.0
     out.loc[rows.index, "neutral"] = predict(m, neutral).to_numpy()
+    novac = rows.copy()
+    for c in vac_cols:
+        novac[c] = 0.0
+    out.loc[rows.index, "novac"] = predict(m, novac).to_numpy()
     X = design(rows)
     out.loc[rows.index, "vac"] = (X["vac_tgt"] + X["vac_car"]).to_numpy()
     return out
