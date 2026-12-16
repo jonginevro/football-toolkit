@@ -42,10 +42,11 @@
     return table.rows.map((r) => Object.fromEntries(table.cols.map((c, i) => [c, r[i]])));
   }
 
-  /** The value "sweet spot": peaks at a market rank, falls off for stars
-   *  (priced in) and for players nobody ranks. */
+  /** The value "sweet spot": peaks at a rank by our trade value, falls off
+   *  for stars (priced in) and for players nobody would roster. */
+  const priceRank = (r, val = S.val) => r.vrank ?? val.unranked;
   function valueMult(r, val = S.val) {
-    const rank = Math.max(r.ecr ?? val.unranked, 1);
+    const rank = Math.max(priceRank(r, val), 1);
     const z = (Math.log10(rank) - Math.log10(val.peak)) / val.sigma;
     return val.floor + (1 - val.floor) * Math.exp(-0.5 * z * z);
   }
@@ -164,7 +165,7 @@
   function updateSliderLabels() {
     for (const g of GROUPS) $(`#wv-${g}`).textContent = `${S.mult[g].toFixed(1)}×`;
     $("#v-emph-v").textContent = `${Math.round((1 - S.val.floor) * 100)}%`;
-    $("#v-peak-v").textContent = `ECR ${S.val.peak}`;
+    $("#v-peak-v").textContent = `#${S.val.peak}`;
   }
 
   function defaults() {
@@ -200,7 +201,7 @@
   function evalRows(rs, mult = S.mult, val = S.val, k = 20) {
     const sorted = rs.map((r) => ({ r, p: logit(r, mult), s: score(r, mult, val) })).sort((a, b) => b.s - a.s);
     const top = sorted.slice(0, k);
-    const ecrs = top.map((x) => x.r.ecr ?? val.unranked).sort((a, b) => a - b);
+    const ecrs = top.map((x) => priceRank(x.r, val)).sort((a, b) => a - b);
     return { sorted, topGain: mean(top.map((x) => gain(x.r))), poolGain: mean(rs.map(gain)),
              medEcr: ecrs[Math.floor(ecrs.length / 2)] };
   }
@@ -317,7 +318,7 @@
   }
 
   function inTier(r) {
-    const e = r.ecr ?? Infinity;
+    const e = r.vrank ?? Infinity;
     if (S.tier === "start") return e <= 100;
     if (S.tier === "cheap") return e > 100 && e <= 250;
     if (S.tier === "deep") return e > 250;
@@ -331,7 +332,7 @@
     if (S.q) list = list.filter((r) => r.name.toLowerCase().includes(S.q) || r.team.toLowerCase() === S.q);
 
     const key = S.sort;
-    const asc = key === "ecr" || key === "own";  // cheapest / least rostered first
+    const asc = key === "vrank" || key === "own";  // cheapest / least rostered first
     list.sort((a, b) => {
       const va = a[key], vb = b[key];
       if (va == null && vb == null) return b.score - a.score;
@@ -351,7 +352,7 @@
         <td><div class="scorebar"><span class="bar"><i style="width:${(r.score / max) * 100}%"></i></span>
           <b>${r.score.toFixed(1)}</b></div></td>
         <td class="num">${pct(r.prob)}</td>
-        <td class="num hide-sm">${r.ecr == null ? '<span class="muted" title="Not in FantasyPros rankings">—</span>' : r.ecr}</td>
+        <td class="num hide-sm"><a href="../trade/?p=${esc(r.id)}" style="color:inherit" title="Our trade value now → if he breaks out">${fmt(r.value ?? 0)}<span class="muted"> → ${fmt((r.value ?? 0) + (r.upside ?? 0))}</span></a></td>
         <td class="num hide-sm">${fmt(r.own, 0)}%</td>
         <td class="num hide-sm">${chg(r.own_chg)}</td>
         <td class="hide-sm"><div class="why">${why(r)}</div></td>
@@ -359,7 +360,11 @@
       if (S.open !== r.id) return row;
       const adds = r.adds7d == null ? '<span class="muted">not in Sleeper\'s top 100</span>'
         : `${r.adds24 == null ? "—" : Number(r.adds24).toLocaleString()} (24h) · ${Number(r.adds7d).toLocaleString()} (7d)`;
-      const extra = `<dt>Value multiplier</dt><dd>×${valueMult(r).toFixed(2)} (ECR ${r.ecr ?? "unranked"})</dd>
+      const gain = r.prob * (r.upside ?? 0);
+      const extra = `<dt>Trade value</dt><dd>${fmt(r.value ?? 0)} now, ${fmt((r.value ?? 0) + (r.upside ?? 0))} if he breaks out
+          (expected gain +${fmt(gain)})</dd>
+        <dt>Value multiplier</dt><dd>×${valueMult(r).toFixed(2)} (our value rank ${r.vrank ?? "unranked"} vs the sweet spot at ${S.val.peak})</dd>
+        <dt>Experts</dt><dd>${r.ecr ? `ECR ${r.ecr}` : "unranked by FantasyPros"}${r.edge != null ? ` · we're ${r.edge >= 0 ? "+" : ""}${fmt(r.edge)} vs their price` : ""}</dd>
         <dt>ESPN rostered</dt><dd>${fmt(r.own, 1)}% (${chg(r.own_chg)} this week)</dd>
         <dt>Sleeper adds</dt><dd>${adds}</dd>`;
       return row + detailRow(r, 8, extra);
@@ -408,13 +413,13 @@
       <div class="kstat"><span class="kv">${fmt(mean(top20.map((r) => r.baseline)))} → ${fmt(mean(top20.map((r) => r.season_ppg)))}</span><span class="kl">top 20's average PPR/g, before → that season</span></div>
       <div class="kstat"><span class="kv">${signed(ev.topGain)}</span><span class="kl">top 20's average change</span></div>
       <div class="kstat"><span class="kv">${signed(ev.poolGain)}</span><span class="kl">average change, all ${rs.length} eligible</span></div>
-      <div class="kstat"><span class="kv">${Math.round(ev.medEcr)}</span><span class="kl">median ECR of the top 20</span></div>`;
+      <div class="kstat"><span class="kv">${Math.round(ev.medEcr)}</span><span class="kl">median value rank of the top 20</span></div>`;
 
     $("#hist-board tbody").innerHTML = ev.sorted.slice(0, S.histShown).map(({ r, p, s: sc }, i) => {
       const row = `<tr data-id="${esc(r.id)}">
         <td class="num muted">${i + 1}</td><td>${playerCell(r, false)}</td>
         <td class="num"><b>${sc.toFixed(1)}</b></td><td class="num">${pct(sigmoid(p))}</td>
-        <td class="num hide-sm">${r.ecr ?? '<span class="muted">—</span>'}</td>
+        <td class="num hide-sm">${r.vrank ?? '<span class="muted">—</span>'}<span class="muted">${r.ecr ? ` / ${r.ecr}` : ""}</span></td>
         <td class="num">${r.exp === 0 ? '<span class="muted">rookie</span>' : fmt(r.baseline)}</td>
         <td class="num">${r.season_g ? fmt(r.season_ppg) : "—"}</td>
         <td class="num">${changeCell(r)}</td></tr>`;
@@ -550,10 +555,16 @@
 
       <h3>Value: why the board leans niche</h3>
       <p>Chance alone favors high-profile rookies and second-year players, whose jumps everyone already
-        expects. The board ranks by <code>score = chance × value</code>, where value peaks for players around
-        FantasyPros rank ${m.value.peak_rank} (cheap but on the radar) and fades for stars, who are priced in,
-        and for players nobody ranks. On the ${m.history_seasons[0]}–${m.history_seasons.at(-1)} preseason boards, priced with
-        that August's rankings, the History page shows what this does to each season's top 20. Turn <em>Value emphasis</em> to 0% to rank by chance alone.</p>
+        expects. The board ranks by <code>score = chance × value</code>, where the price is a player's rank by
+        <a href="../trade/">our trade value</a> and the multiplier peaks around rank ${m.value.peak_rank} (cheap
+        today, but rosterable) and fades for stars, who are priced in, and for players nobody would roster. On the
+        ${m.history_seasons[0]}–${m.history_seasons.at(-1)} preseason boards, priced with our preseason values then, this
+        kept about 7 breakouts per top 20, against 6 when priced by FantasyPros' rankings and under 6 by chance
+        alone. Turn <em>Value emphasis</em> to 0% to rank by chance alone.</p>
+      <p>It runs the other way too: the chance on this board goes into the trade value. A candidate's projection
+        moves toward what a breakout would mean for him, by his chance of breaking out, so the market prices the jump
+        before it shows up in the box score. "Now → if he hits" on the board is his trade value today and if he
+        breaks out.</p>
 
       <h3>What's not in the score</h3>
       <p>ESPN roster % (and its weekly change) and Sleeper waiver adds are on the board for context. Manual
@@ -629,10 +640,10 @@
     const vm = valueMult(r);
     const valueStep = `<div class="step value">
       <div class="step-head"><span><i class="dot" style="background:var(--accent)"></i><b>Value</b>
-        <span class="muted">${r.ecr ? `ECR ${r.ecr}` : "unranked by FantasyPros"} vs. the sweet spot at ${S.val.peak}</span></span>
+        <span class="muted">${r.vrank ? `our value rank ${r.vrank}` : "unranked by our value"} vs. the sweet spot at ${S.val.peak}</span></span>
         <span class="num">${pct(final)} × ${vm.toFixed(2)} = <b>${(100 * final * vm).toFixed(1)}</b></span></div>
       <p class="hint">${vm > 0.85 ? "Priced right in the sweet spot: cheap, but on the radar." :
-        (r.ecr ?? S.val.unranked) < S.val.peak ? "Already priced like a starter, so he costs a high pick." :
+        priceRank(r) < S.val.peak ? "Already valued like a starter, so he costs a lot to get." :
         "Mostly off the radar. Cheap, but rarely worth a roster spot."}</p>
     </div>`;
 

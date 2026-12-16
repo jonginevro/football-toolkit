@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from ..data import sleeper
+from ..model import train
 from . import value as val
 
 # Lower bound of each tier. Below the last one a player isn't relevant in
@@ -34,8 +35,17 @@ def live_news() -> dict:
     return {"sleeper": sl, "adds": adds, "drops": drops}
 
 
-def values(season: int, week: int, live: bool, news: dict | None = None) -> tuple[pd.DataFrame, str | None]:
-    df, _, when = val.values(season, week, live, **((news or {}) if live else {}))
+def odds(model, season: int, week: int) -> pd.DataFrame | None:
+    if model is None:
+        return None
+    try:
+        return train.odds(model, season, week)
+    except Exception:
+        return None
+
+
+def values(season: int, week: int, live: bool, news: dict | None = None, model=None) -> tuple[pd.DataFrame, str | None]:
+    df, _, when = val.values(season, week, live, **((news or {}) if live else {}), breakout=odds(model, season, week))
     df["value"] = (df["value"] * 2).round() / 2
     df["market"] = (df["market"] * 2).round() / 2
     df = df[(df["value"] >= MIN_VALUE) | (df["market"] >= MIN_VALUE)]
@@ -50,12 +60,13 @@ def _r(v, d=1):
     return None if v is None or pd.isna(v) else round(float(v), d)
 
 
-def build(season: int, current: int) -> dict:
+def build(season: int, current: int, model=None) -> dict:
     weeks, prev, heads = [], None, {}
     news = live_news()
+    model = model if model is not None else train.load()
     for wk in range(1, current + 1):
         live = wk == current
-        df, ecr_date = values(season, wk, live, news)
+        df, ecr_date = values(season, wk, live, news, model)
         trend = df["gsis_id"].map(prev) if prev is not None else pd.Series(np.nan, index=df.index)
         df["trend"] = df["value"] - trend
         rows = [[r.gsis_id, r.name, r.position, r.team, float(r.value),
@@ -63,7 +74,8 @@ def build(season: int, current: int) -> dict:
                  round(float(r.est_ppg), 1), int(r.games), None if pd.isna(r.ecr) else int(r.ecr),
                  r.news if isinstance(r.news, str) else None,
                  _r(r.market), _r(r.edge), _r(r.ros), _r(r.next_proj), r.next_opp if isinstance(r.next_opp, str) else None,
-                 _r(r.next_avail, 2), r.injury if isinstance(r.injury, str) else None, _r(r.boost)]
+                 _r(r.next_avail, 2), r.injury if isinstance(r.injury, str) else None, _r(r.boost),
+                 _r(r.bo_p, 3) if r.bo_p else None, _r(r.upside) if r.upside else None]
                 for r in df.itertuples()]
         weeks.append({"week": wk, "ecr_date": ecr_date, "rows": rows})
         prev = df.set_index("gsis_id")["value"]
@@ -73,9 +85,10 @@ def build(season: int, current: int) -> dict:
         "settings": {"scale": val.SCALE, "replacement": val.REPLACEMENT_RANK, "end_week": val.FANTASY_END,
                      "transfer": val.TRANSFER},
         # injury: the status (Questionable, Out, IR...), injury_part: what's hurt,
-        # boost: rest-of-season points he picks up from injured teammates
+        # boost: rest-of-season points he picks up from injured teammates,
+        # breakout: the Breakout Board's chance he breaks out, upside: value he'd gain if he does
         "cols": ["id", "name", "pos", "team", "value", "trend", "tier", "ppg", "games", "ecr", "injury",
-                 "market", "edge", "ros", "proj", "opp", "avail", "injury_part", "boost"],
+                 "market", "edge", "ros", "proj", "opp", "avail", "injury_part", "boost", "breakout", "upside"],
         "weeks": weeks,
         # player id -> headshot URL, once per player rather than in every week's rows
         "headshots": {i: heads[i] for i in sorted(heads)},

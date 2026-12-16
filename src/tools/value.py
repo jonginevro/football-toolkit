@@ -23,6 +23,10 @@ How a player's rest of season is projected, game by game:
    to healthy teammates at his position, mostly to the backup on the depth
    chart (TRANSFER of them: replacements are rarely as good).
 5. Buzz (live week only): the day's Sleeper adds and drops nudge the rate.
+6. Breakout odds (the Breakout Board's model): a candidate's rate moves
+   toward what a breakout would mean for him, by his chance of breaking out.
+   That's the predictive part: the value prices in the jump before it shows
+   up in the box score. `upside` is how much value he'd gain if he hits.
 
 Each game's projection minus the replacement-level player's at the position
 (REPLACEMENT_RANK, about the best player on waivers) is what he adds that
@@ -111,7 +115,8 @@ def _vegas(season: int, before_week: int) -> pd.Series:
     return pd.Series(out, dtype=float)
 
 
-def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=None) -> tuple[pd.DataFrame, pd.DataFrame]:
+def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=None,
+            breakout: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Every rostered skill player's projected PPR for each game left, as known
     going into `week` (live: also counting games already played this week).
     Returns (players, games): `games` has one row per player per remaining game."""
@@ -120,6 +125,12 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
     prod["rate"] = _rate(season, before, prod)
     if live and adds is not None:
         prod["rate"] = news.buzz(prod, adds, drops if drops is not None else pd.Series(dtype=float))
+    prod["bo_p"], prod["bo_target"] = 0.0, np.nan
+    if breakout is not None and len(breakout):
+        prod["bo_p"] = prod["gsis_id"].map(breakout["p"]).fillna(0.0)
+        prod["bo_target"] = prod["gsis_id"].map(breakout["target"])
+        jump = (prod["bo_target"] - prod["rate"]).clip(lower=0).fillna(0.0)
+        prod["rate"] = prod["rate"] + prod["bo_p"] * jump
     st = news.statuses(prod, season, week, live, sleeper)
     prod["news"], prod["injury"] = st["status"], st["injury"]
     d = depth.depth_asof(season, week + 1 if live else week)
@@ -134,7 +145,7 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
         sched = sched[sched["week"] >= week]
     opp = pd.concat([sched[["week", "home_team", "away_team"]].set_axis(["week", "team", "opp"], axis=1),
                      sched[["week", "away_team", "home_team"]].set_axis(["week", "team", "opp"], axis=1)])
-    games = prod[["gsis_id", "team", "position", "rate", "news", "injury", "depth_tier"]].merge(opp, on="team")
+    games = prod[["gsis_id", "team", "position", "rate", "bo_target", "news", "injury", "depth_tier"]].merge(opp, on="team")
     games = games.sort_values(["gsis_id", "week"]).reset_index(drop=True)
     games["n"] = games.groupby("gsis_id").cumcount()
 
@@ -181,13 +192,19 @@ def project(season: int, week: int, live: bool, sleeper=None, adds=None, drops=N
     edge = games["base"] + games["boost"] / games["avail"].where(games["avail"] > 0, 1) - games["repl"]
     games["gain"] = games["avail"] * SOFT * np.log1p(np.exp(edge.clip(upper=60) / SOFT))
 
+    # what he'd add if he breaks out: the same, at the breakout rate
+    bo_base = games["matchup"] * np.fmax(games["bo_target"].fillna(0.0), games["rate"])
+    bo_edge = bo_base + games["boost"] / games["avail"].where(games["avail"] > 0, 1) - games["repl"]
+    games["bo_gain"] = games["avail"] * SOFT * np.log1p(np.exp(bo_edge.clip(upper=60) / SOFT)) - games["gain"]
+
     ros = games.groupby("gsis_id").agg(ros=("proj", "sum"), gain=("gain", "sum"), boost=("boost", "sum"),
-                                       left=("proj", "size"))
+                                       bo_gain=("bo_gain", "sum"), left=("proj", "size"))
     nxt = games[games["n"] == 0].set_index("gsis_id")
     prod = prod.join(ros, on="gsis_id")
     prod["ros"] = prod["ros"].fillna(0.0)
     prod["boost"] = prod["boost"].fillna(0.0)
     prod["gain"] = prod["gain"].fillna(0.0)
+    prod["bo_gain"] = prod["bo_gain"].fillna(0.0)
     prod["left"] = prod["left"].fillna(0).astype(int)
     for c, src in (("next_proj", "proj"), ("next_opp", "opp"), ("next_week", "week"),
                    ("next_avail", "avail"), ("next_matchup", "matchup")):
@@ -200,6 +217,7 @@ def score(prod: pd.DataFrame, week: int) -> pd.DataFrame:
     weeks = horizon(week) - week + 1
     prod["vorp"] = prod["gain"] / weeks
     prod["value"] = (SCALE * prod["vorp"]).clip(upper=100)
+    prod["upside"] = SCALE * prod["bo_gain"] / weeks
     return prod
 
 
@@ -215,9 +233,10 @@ def market_price(prod: pd.DataFrame, cutoff: pd.Timestamp) -> tuple[pd.Series, s
     return price, when.strftime("%Y-%m-%d") if when is not None else None
 
 
-def values(season: int, week: int, live: bool, sleeper=None, adds=None, drops=None) -> tuple[pd.DataFrame, pd.DataFrame, str | None]:
+def values(season: int, week: int, live: bool, sleeper=None, adds=None, drops=None,
+           breakout: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame, str | None]:
     """Our value and the experts' price for every player, going into `week`."""
-    prod, games = project(season, week, live, sleeper, adds, drops)
+    prod, games = project(season, week, live, sleeper, adds, drops, breakout)
     prod = score(prod, week)
     cutoff = pd.Timestamp.now() if live else depth.week_start(season, week).tz_localize(None)
     prod["market"], when = market_price(prod, cutoff)

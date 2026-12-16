@@ -40,8 +40,8 @@
         <label class="ctl-l" for="tier">Value tier</label>
         <select id="tier">
           <option value="">Any</option>
-          <option value="start">Startable (ECR top 100)</option>
-          <option value="cheap">Cheap (ECR 100–250)</option>
+          <option value="start">Startable (our top 100)</option>
+          <option value="cheap">Cheap (our 100–250)</option>
           <option value="deep">Deep (250+ or unranked)</option>
         </select>
       </div>
@@ -67,7 +67,7 @@
         <div class="range"><input type="range" id="v-emph" min="0" max="1" step="0.05" /><span class="v" id="v-emph-v"></span></div>
       </div>
       <div class="ctl">
-        <label class="ctl-l" for="v-peak" title="The FantasyPros rank where breakouts are cheapest to buy.">Value sweet spot</label>
+        <label class="ctl-l" for="v-peak" title="The rank by our trade value where breakouts are cheapest to buy.">Value sweet spot</label>
         <div class="range"><input type="range" id="v-peak" min="25" max="300" step="25" /><span class="v" id="v-peak-v"></span></div>
       </div>
       <div class="ctl ctl-weights">
@@ -90,7 +90,7 @@
           <th>Player</th>
           <th class="sortable" data-sort="score" title="Breakout chance weighted by value">Breakout</th>
           <th class="num sortable" data-sort="prob" title="Chance he breaks out over the rest of the season">Chance</th>
-          <th class="num sortable hide-sm" data-sort="ecr" title="FantasyPros overall expert rank">ECR</th>
+          <th class="num sortable hide-sm" data-sort="value" title="Our trade value now → if he breaks out">Value</th>
           <th class="num sortable hide-sm" data-sort="own" title="Share of ESPN leagues rostering him">Rostered</th>
           <th class="num sortable hide-sm" data-sort="own_chg" title="Change in ESPN roster % over the last 7 days">7d</th>
           <th class="hide-sm">Why</th>
@@ -98,7 +98,7 @@
         <tbody></tbody>
       </table>
     </div>
-    <p class="note">Click a player for the full breakdown. ECR is FantasyPros' expert consensus rank; rostered % is ESPN.</p>
+    <p class="note">Click a player for the full breakdown. Value is our trade value now and if he breaks out; rostered % is ESPN.</p>
   </section>
 
   <!-- HISTORY: preseason boards only -->
@@ -114,7 +114,7 @@
           <table class="board" id="hist-board">
             <thead><tr><th class="num">#</th><th>Player</th><th class="num" title="Breakout chance weighted by value">Score</th>
               <th class="num">Chance</th>
-              <th class="num hide-sm" title="FantasyPros overall rank that August">ECR</th>
+              <th class="num hide-sm" title="Rank by our preseason trade value, then FantasyPros' rank that August">Rank</th>
               <th class="num" title="Established PPR/g going into the season">Before</th>
               <th class="num" title="PPR/g that season">That year</th><th class="num" title="That year minus before">Change</th></tr></thead>
             <tbody></tbody>
