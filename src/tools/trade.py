@@ -61,7 +61,7 @@ def _status(inj: pd.Series, sleeper_id) -> str | None:
 
 
 def build(season: int, current: int) -> dict:
-    weeks, prev = [], None
+    weeks, prev, heads = [], None, {}
     inj = players.injuries()
     for wk in range(1, current + 1):
         live = wk == current
@@ -75,9 +75,12 @@ def build(season: int, current: int) -> dict:
                 for r in df.itertuples()]
         weeks.append({"week": wk, "ecr_date": ecr_date, "rows": rows})
         prev = df.set_index("gsis_id")["value"]
+        heads.update({i: h for i, h in zip(df["gsis_id"], df["headshot"]) if isinstance(h, str) and h})
     return {
         "season": season, "current": current, "tiers": TIERS,
         "settings": {"top": TOP, "decay": DECAY, "market_weight": MARKET_WEIGHT},
         "cols": ["id", "name", "pos", "team", "value", "trend", "tier", "ppg", "games", "ecr", "injury"],
         "weeks": weeks,
+        # player id -> headshot URL, once per player rather than in every week's rows
+        "headshots": {i: heads[i] for i in sorted(heads)},
     }
