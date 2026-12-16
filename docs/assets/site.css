@@ -885,3 +885,17 @@ html.loading main{opacity:0}
 .range-bar i{position:absolute;top:0;height:100%;border-radius:4px;background:var(--accent);opacity:.35}
 .range-bar b{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:var(--accent)}
 @media (max-width:820px){.calc,.verdict{grid-template-columns:1fr}.ss-hide{display:none}}
+
+/* us vs the experts */
+.ex-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0}
+.ex-tiles>div{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.ex-tiles dt{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted)}
+.ex-tiles dd{margin:6px 0 4px;font-size:30px;font-weight:900;font-family:"JetBrains Mono",monospace}
+.ex-tiles span{font-size:12px}
+.ex-chart{width:100%;height:auto;margin:6px 0 10px}
+.ex-chart text{font-size:11px;fill:var(--muted);font-family:"JetBrains Mono",monospace}
+.ex-chart line.grid{stroke:var(--line-soft)}
+.ex-chart line.mid{stroke:var(--muted);stroke-dasharray:4 4}
+.ex-chart rect.win{fill:var(--accent)}
+.ex-chart rect.loss{fill:var(--down);opacity:.7}
+@media (max-width:820px){.ex-tiles{grid-template-columns:1fr 1fr}}

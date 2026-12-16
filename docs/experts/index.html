@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Us vs the Experts</title>
+<meta name="description" content="Our fantasy projections and trade values graded against the expert consensus, week by week: who was right when we disagreed." />
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+<body>
+<header class="topbar" id="topbar" data-page="experts"></header>
+<script src="../assets/common.js"></script>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow" id="asof">Loading…</p>
+    <h2>Us vs the <em>experts</em></h2>
+    <p>Every week we rank players our own way. The experts' consensus (FantasyPros, 100+ sports writers averaged)
+      ranks them theirs. Here's who was right when we disagreed.</p>
+  </section>
+
+  <dl class="ex-tiles" id="tiles"></dl>
+
+  <section class="panel spaced-top">
+    <h3>Start/sit calls, week by week</h3>
+    <p class="muted" id="weekly-lede"></p>
+    <div id="weekly-chart"></div>
+    <div class="table-wrap"><table class="ss-table" id="weekly-pos"></table></div>
+  </section>
+
+  <section class="panel spaced-top" id="calls-box">
+    <h3 id="calls-h">Biggest disagreements</h3>
+    <p class="muted" id="calls-lede"></p>
+    <div class="table-wrap"><table class="ss-table" id="calls"></table></div>
+  </section>
+
+  <section class="panel spaced-top">
+    <h3>Rest-of-season values</h3>
+    <p class="muted">Our trade value ranks against the experts' rest-of-season ranks at the start of each week, graded on
+      points per game from then through the last game played.</p>
+    <div class="table-wrap"><table class="ss-table" id="ros-pos"></table></div>
+  </section>
+
+  <section class="panel prose spaced-top">
+    <h3>How it's graded</h3>
+    <p>Each week we take the experts' top players at each position (QB 24, RB 48, WR 60, TE 24) from the PPR rankings
+      published that week, and rank the same players by our projection for that game. Any two players the rankings put
+      in a different order are a disagreement; whoever had the one who scored more was right. Fifty percent is a coin
+      flip. <b>Top-K points</b> is the average score of each side's top 12 QBs, 24 RBs, 36 WRs and 12 TEs.</p>
+    <p>Be clear about what this is: our past weeks are rebuilt with today's method from only what was known going into
+      each week (stats, depth charts, the injury report, the lines), so nothing from the future leaks in, but they're a
+      backtest, not picks we posted at the time. From here on each week's call is live.</p>
+  </section>
+</main>
+
+<footer><p>Expert consensus: FantasyPros via <a href="https://github.com/dynastyprocess/data" target="_blank" rel="noopener">DynastyProcess</a> ·
+  Stats: <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>. <span id="generated"></span></p></footer>
+
+<script src="experts.js"></script>
+</body>
+</html>

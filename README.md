@@ -6,8 +6,16 @@ The Trade Market is the centerpiece: every player priced like a stock. The tools
 
 **Fantasy**
 - Trade Market: weekly redraft trade values (12-team, 1QB, PPR) as a sortable market with season charts, highs, lows
-  and week-over-week change, a page per player (`trade/?p=<gsis id>`), and the classic tiered chart one click away
-- Breakout Board: players most likely to jump to a startable level the rest of the season, weighted toward cheap ones
+  and week-over-week change, a page per player (`trade/?p=<gsis id>`), and the classic tiered chart one click away.
+  The value is ours (`src/tools/value.py`): projected points a week above a waiver-level player for the rest of the
+  fantasy season, game by game, with matchups, Vegas totals, injury news scaled by severity, workload passed to
+  backups, add/drop buzz and breakout odds. FantasyPros' expert consensus is shown next to it as the market price,
+  and the gap is the edge
+- Trade Calculator: both sides of a deal on our values and the experts' prices, with a verdict and what evens it out
+- Sit or Start: next-game projections with matchup, chance he plays, range and head-to-head odds
+- Us vs the Experts: our weekly projections and rest-of-season values graded against the expert consensus
+- Breakout Board: players most likely to jump to a startable level the rest of the season, priced by our trade value
+  (and feeding their odds back into it)
 
 **Pools**
 - Survivor Helper: mark the teams you've used and it plans the next few weeks of picks
