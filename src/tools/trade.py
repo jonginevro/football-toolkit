@@ -2,9 +2,11 @@
 
 Each week's chart blends two ranks of every skill player into one value:
 
-* market: FantasyPros overall ECR from the snapshot published before that week
-  (rest-of-season rankings once the season starts), so QBs land where a 1QB
-  market prices them
+* market: FantasyPros rest-of-season ECR from the snapshot published before
+  that week. The position pages set the order within each position and the
+  overall page prices positions against each other (so QBs land where a 1QB
+  market has them), which keeps one expert's stale list from moving a player
+  (see market.steady_ecr_asof)
 * production: points per game above a replacement-level starter at his
   position, from games played before that week blended with last season
 
@@ -39,7 +41,7 @@ def curve(rank: pd.Series) -> pd.Series:
 def values(season: int, week: int, live: bool) -> tuple[pd.DataFrame, str | None]:
     prod = players.production(season, week + 1 if live else week)
     cutoff = pd.Timestamp.now() if live else depth.week_start(season, week).tz_localize(None)
-    ecr, when = market.ecr_asof(cutoff)
+    ecr, when = market.steady_ecr_asof(cutoff)
     prod["ecr"] = prod["gsis_id"].map(ecr)
     prod["market_rank"] = prod["ecr"].rank(method="first")
     prod["prod_rank"] = prod["vorp"].rank(ascending=False, method="first")
