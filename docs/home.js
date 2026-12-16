@@ -12,7 +12,7 @@
     const d = await FT.getJSON("trade.json");
     const heads = d.headshots || {};
     const weeks = d.weeks.map((w) => new Map(w.rows.map((r) => [r[0], r[4]])));
-    const hist = (id) => weeks.map((m) => m.get(id) ?? null);
+    const hist = (id) => FT.fillHist(weeks.map((m) => m.get(id) ?? null));
     const cur = FT.rows({ cols: d.cols, rows: d.weeks.find((w) => w.week === d.current).rows });
     const moved = cur.filter((r) => r.trend != null);
     const up = [...moved].filter((r) => r.trend > 0).sort((a, b) => b.trend - a.trend);
@@ -34,8 +34,10 @@
     tk.innerHTML = `<div class="tape">${copy}</div><div class="tape" aria-hidden="true">${copy.replace(/<a /g, '<a tabindex="-1" ')}</div>`;
     tk.style.setProperty("--dur", `${Math.round(one * reps / 45)}s`); // about 45 px a second
 
-    // featured: the biggest riser who's healthy enough to trade for
-    const f = up.find((r) => !r.injury || r.injury === "Questionable") || cur[0];
+    // featured: the biggest riser who's healthy enough to trade for and worth a roster spot (20+),
+    // so a deep-bench guy going 2 -> 8 doesn't take the spot
+    const healthy = (r) => !r.injury || r.injury === "Questionable";
+    const f = up.find((r) => healthy(r) && r.value >= 20) || up.find(healthy) || cur[0];
     if (f) feature(f, hist(f.id), heads[f.id], d.current);
 
     const row = (r) => `<a class="mrow" href="${listingURL(r.id)}">
@@ -64,7 +66,7 @@
     const hiP = on.find((p) => p.v === hi), loP = on.find((p) => p.v === lo);
     const mark = (p, label, dy) => `<circle cx="${X(p.i)}" cy="${Y(p.v)}" r="3.5" class="fmark"/>
       <text x="${Math.min(Math.max(X(p.i), x0 + 20), x1 - 20)}" y="${Y(p.v) + dy}" text-anchor="middle" class="flab">${label} ${fmt(p.v)}</text>`;
-    const pct = first ? (f.value - first) / first * 100 : null;
+    const pct = h[0] ? (f.value - h[0]) / h[0] * 100 : null;
     const el = $("#feature");
     el.href = listingURL(f.id);
     el.innerHTML = `
@@ -81,7 +83,7 @@
           ${grid.join("")}
           <path d="M${X(on[0].i)},${bot} L${line.split(" ").join(" L")} L${X(on[on.length - 1].i)},${bot} Z" class="farea"/>
           <polyline points="${line}" class="fline"/>
-          ${mark(hiP, "High", -10)}${mark(loP, "Low", 18)}
+          ${mark(hiP, "High", -10)}${hiP.i === loP.i || Math.abs(X(hiP.i) - X(loP.i)) < 70 ? "" : mark(loP, "Low", 18)}
           ${h.map((v, i) => `<text x="${X(i)}" y="196" text-anchor="middle">${i + 1}</text>`).join("")}
           <line class="fcross" x1="0" x2="0" y1="${top}" y2="${bot}" visibility="hidden"/>
           <circle class="fdot" r="6" visibility="hidden"/>
@@ -90,7 +92,7 @@
       </div>
       <dl class="fstats">
         <div><dt>1W</dt><dd>${chg(f.trend)}</dd></div>
-        <div><dt>SEASON</dt><dd><span class="chg ${dir(pct)}">${pct == null ? "—" : `${signed(pct, 0)}%`}</span></dd></div>
+        <div><dt>SEASON</dt><dd><span class="chg ${dir(pct)}">${pct == null ? "New" : `${signed(pct, 0)}%`}</span></dd></div>
         <div><dt>HIGH</dt><dd>${fmt(hi)}</dd></div><div><dt>LOW</dt><dd>${fmt(lo)}</dd></div>
         <div><dt>PPR/G</dt><dd>${fmt(f.ppg)}</dd></div><div><dt>EXPERT RANK</dt><dd>${f.ecr ?? "—"}</dd></div>
       </dl>`;

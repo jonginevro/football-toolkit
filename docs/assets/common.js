@@ -190,6 +190,18 @@ window.FT = (() => {
     document.title = page ? `${page.label} · ${BRAND}` : BRAND;
   }
 
+  /** A player's weekly values with holes filled: 0 before he first had a price and after his
+   *  last one (he wasn't worth a roster spot), his last price through a gap in between
+   *  (a week out hurt or off the roster shouldn't draw a crash to 0). */
+  function fillHist(h) {
+    const first = h.findIndex((v) => v != null);
+    if (first < 0) return h.map(() => 0);
+    let last = h.length - 1;
+    while (h[last] == null) last--;
+    let prev = 0;
+    return h.map((v, i) => (i < first || i > last ? 0 : (prev = v ?? prev)));
+  }
+
   const listingURL = (id) => `${href("trade/")}?p=${encodeURIComponent(id)}`;
 
   /** Team logo from ESPN's CDN, sized on their side so it stays small. */
@@ -266,5 +278,5 @@ window.FT = (() => {
     setTimeout(() => { if (!inFlight) requestAnimationFrame(() => { if (!inFlight) reveal(); }); }, 0);
   });
   return { BRAND, ROOT, CATS, PAGES, TEAMS, thumb, esc, fmt, signed, getJSON, rows, posTag, injTag, kickoff, updated,
-    logo, avatar, spark, dir, chg, listingURL, wxIcon, wxKind, mode: () => theme.mode };
+    logo, avatar, spark, dir, chg, listingURL, fillHist, wxIcon, wxKind, mode: () => theme.mode };
 })();

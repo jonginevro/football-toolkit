@@ -9,11 +9,13 @@
   const $ = (s) => document.querySelector(s);
   const COLS = ["RB", "WR", "TE", "QB"];
   const VIEW_KEY = "ft-market-view";
-  const S = { data: null, week: null, q: "", pos: "ALL", sort: "value", view: "list", hist: null, heads: {} };
+  const S = { data: null, week: null, q: "", pos: "ALL", sort: "value", view: "chart", hist: null, heads: {} };
 
   const weekRows = (wk) => FT.rows({ cols: S.data.cols, rows: S.data.weeks.find((w) => w.week === wk).rows });
-  /** a player's value in weeks 1..upto (null where he wasn't priced) */
-  const history = (id, upto = S.data.current) => S.hist.slice(0, upto).map((m) => m.get(id) ?? null);
+  /** a player's value in weeks 1..upto, holes filled (see FT.fillHist) */
+  const history = (id, upto = S.data.current) => FT.fillHist(S.hist.slice(0, upto).map((m) => m.get(id) ?? null));
+  /** % change since week 1, or null when he started the season at 0 */
+  const seasonPct = (h, now) => (h[0] ? (now - h[0]) / h[0] * 100 : null);
   const tierVars = (t) => { const hs = [[150, 60], [125, 50], [85, 40], [54, 80], [40, 85], [26, 85], [8, 75], [350, 55]][t - 1] || [0, 0];
     return `--h:${hs[0]};--s:${hs[1]}%`; };
 
@@ -30,8 +32,7 @@
     const q = S.q.trim().toLowerCase();
     let list = weekRows(S.week).map((r) => {
       const h = history(r.id, S.week), seen = h.filter((x) => x != null);
-      const first = seen[0];
-      return { ...r, h, hi: Math.max(...seen), lo: Math.min(...seen), season: first ? (r.value - first) / first * 100 : null };
+      return { ...r, h, hi: Math.max(...seen), lo: Math.min(...seen), season: seasonPct(h, r.value), fresh: !h[0] };
     });
     if (S.pos !== "ALL") list = list.filter((r) => r.pos === S.pos);
     if (q) list = list.filter((r) => r.name.toLowerCase().includes(q) || r.team.toLowerCase() === q);
@@ -48,7 +49,7 @@
           <span class="sub">${logo(r.team, 14)}${esc(r.pos)} · ${esc(r.team)} · <i class="tierdot" style="${tierVars(r.tier)}"></i> Tier ${r.tier}</span></span></span>
         <span class="v">${fmt(r.value)}</span>
         <span class="r">${chg(r.trend)}</span>
-        <span class="r"><span class="chg ${dir(r.season)}">${r.season == null ? "—" : `${signed(r.season, 0)}%`}</span></span>
+        <span class="r"><span class="chg ${dir(r.season)}">${r.season == null ? (r.fresh ? "New" : "—") : `${signed(r.season, 0)}%`}</span></span>
         <span class="c">${spark(r.h, 120, 30)}</span>
         <span class="s">${fmt(r.hi)}</span><span class="s">${fmt(r.lo)}</span><span class="s">${fmt(r.ppg)}</span>
         <span>${status(r, live)}</span></a>`).join("");
@@ -136,7 +137,7 @@
     document.documentElement.dataset.cat = "fantasy";
 
     const h = history(id, wk), seen = h.filter((x) => x != null);
-    const first = seen[0], hi = Math.max(...seen), lo = Math.min(...seen);
+    const first = h.find((v) => v > 0) ?? r.value, hi = Math.max(...seen), lo = Math.min(...seen);
     const diffs = h.map((v, i) => (i && v != null && h[i - 1] != null ? v - h[i - 1] : null)).filter((x) => x != null);
     const mean = diffs.reduce((a, b) => a + b, 0) / (diffs.length || 1);
     const vol = Math.sqrt(diffs.reduce((a, b) => a + (b - mean) ** 2, 0) / (diffs.length || 1));
@@ -144,7 +145,7 @@
     const posRank = all.filter((x) => x.pos === r.pos).findIndex((x) => x.id === id) + 1;
     const comps = all.filter((x) => x.id !== id).sort((a, b) => Math.abs(a.value - r.value) - Math.abs(b.value - r.value)).slice(0, 4);
     const [firstName, ...rest] = r.name.split(" ");
-    const pct = first ? (r.value - first) / first * 100 : null;
+    const pct = seasonPct(h, r.value);
 
     box.innerHTML = `${back}
       <section class="listing-hero">
@@ -178,7 +179,7 @@
           <div class="sidecard"><h3>Market summary</h3>
             <dl class="sumgrid">
               <div><dt>SEASON HIGH</dt><dd>${fmt(hi)}</dd></div><div><dt>SEASON LOW</dt><dd>${fmt(lo)}</dd></div>
-              <div><dt>FIRST PRICE</dt><dd>${fmt(first)}</dd></div><div><dt>SEASON CHANGE</dt><dd class="chg ${dir(pct)}">${pct == null ? "—" : `${signed(pct, 0)}%`}</dd></div>
+              <div><dt>FIRST PRICE</dt><dd>${fmt(first)}</dd></div><div><dt>SEASON CHANGE</dt><dd class="chg ${dir(pct)}">${pct == null ? `New wk ${h.findIndex((v) => v > 0) + 1}` : `${signed(pct, 0)}%`}</dd></div>
               <div><dt>SWINGS</dt><dd>±${fmt(vol)}/wk</dd></div><div><dt>${esc(r.pos)} RANK</dt><dd>#${posRank}</dd></div>
             </dl></div>
           <div class="sidecard"><h3>Trades for about the same</h3><p class="lede2">The closest values on this week's market</p>
@@ -251,7 +252,7 @@
     const pid = new URLSearchParams(location.search).get("p");
     if (pid) { renderListing(pid); return; }
 
-    try { if (localStorage.getItem(VIEW_KEY) === "chart") S.view = "chart"; } catch (_) { /* private mode */ }
+    try { if (localStorage.getItem(VIEW_KEY) === "list") S.view = "list"; } catch (_) { /* private mode */ }
     $("#week-sel").innerHTML = [...S.data.weeks].reverse().map((w) =>
       `<option value="${w.week}">${w.week}${w.week === S.data.current ? " (now)" : ""}</option>`).join("");
     $("#week-sel").addEventListener("change", (e) => { S.week = +e.target.value; render(); });
