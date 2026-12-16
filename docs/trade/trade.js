@@ -259,7 +259,8 @@
         so a questionable tag costs a little, out costs a game, and IR or a season-ending injury costs the rest of the
         season. The points an injured player will miss go to the healthy players behind him on the depth chart
         (${Math.round(s.transfer * 100)}% of them, mostly to the backup). In the live week, a player being added in
-        thousands of leagues moves part of the way toward the lead role at his position before the report confirms it.</p>
+        thousands of leagues moves part of the way toward the lead role at his position before the report confirms it,
+        and the starter ahead of him gives up that work (up to a quarter of his projection): negative buzz counts too.</p>
       <p><b>Experts</b> is the market price: FantasyPros' expert consensus rank, put on our scale (the experts' Nth player
         gets the value of our Nth player). <b>Edge</b> is our value minus that price: positive means we like him more
         than the experts do (buy), negative means less (sell). Past weeks are rebuilt from what was known at the time,

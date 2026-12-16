@@ -18,7 +18,8 @@ of the season. Players on reserve lists (roster status RES) are treated as IR.
 Buzz is the speculative part: how many Sleeper managers added or dropped a
 player in the last day. A backup added in thousands of leagues is being bought
 on news (or rumor) before any official report; that moves him toward the lead
-role, capped, and only in the live week (Sleeper keeps no history)."""
+role and takes the same work from the starter ahead of him, capped, and only
+in the live week (Sleeper keeps no history)."""
 from __future__ import annotations
 
 import numpy as np
@@ -48,6 +49,7 @@ SEVERITY = {s: i for i, s in enumerate(["Limited", "Questionable", "DNP", "Doubt
 
 BUZZ_MAX = 0.35   # the most-added player moves this share of the way to his team's lead role
 BUZZ_DROP = 0.1   # the most-dropped player loses this share of his rate
+BUZZ_LEAD_MAX = 0.25 # the most a starter can lose to his backups' buzz
 
 
 def _practice(v) -> str | None:
@@ -120,11 +122,17 @@ def buzz(prod: pd.DataFrame, adds: pd.Series, drops: pd.Series) -> pd.Series:
     because of news about the player ahead of him. So adds move his rate part of
     the way toward the best rate at his position on his team: up to BUZZ_MAX of
     the gap for the most-added player, square-rooted so the top few don't take
-    it all. Drops shave up to BUZZ_DROP off. Neither is an official report;
-    that's the point, markets move on rumors."""
+    it all. That work comes from somewhere: the team's lead player at the
+    position gives up what his backups gain (negative buzz), up to
+    BUZZ_LEAD_MAX of his rate. Drops shave up to BUZZ_DROP off. None of it is an
+    official report; that's the point, markets move on rumors."""
     a = prod["sleeper_id"].map(adds).fillna(0).astype(float)
     d = prod["sleeper_id"].map(drops).fillna(0).astype(float)
     top = max(a.max(), d.max(), 1.0)
-    lead = prod.groupby(["team", "position"])["rate"].transform("max")
-    up = BUZZ_MAX * np.sqrt(a / top) * (lead - prod["rate"]).clip(lower=0)
-    return (prod["rate"] + up) * (1 - BUZZ_DROP * np.sqrt(d / top))
+    key = [prod["team"], prod["position"]]
+    lead = prod.groupby(key)["rate"].transform("max")
+    is_lead = prod["rate"] >= lead
+    up = (BUZZ_MAX * np.sqrt(a / top) * (lead - prod["rate"]).clip(lower=0)).where(~is_lead, 0.0)
+    lost = up.groupby(key).transform("sum")
+    down = np.minimum(lost, BUZZ_LEAD_MAX * prod["rate"]).where(is_lead, 0.0)
+    return (prod["rate"] + up - down) * (1 - BUZZ_DROP * np.sqrt(d / top))
