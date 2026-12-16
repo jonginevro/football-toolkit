@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Trade Value Chart</title>
-<meta name="description" content="A week-by-week redraft fantasy football trade value chart (12-team, 1QB, PPR) that updates after every game." />
-<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t){r.dataset.mode=t.mode;for(var k in t.vars)r.style.setProperty(k,t.vars[k])}else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<title>Trade Market</title>
+<meta name="description" content="Every fantasy football player priced like a stock: weekly redraft trade values (12-team, 1QB, PPR) with charts, highs, lows and trends, updated after every game." />
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
 <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
@@ -13,52 +16,70 @@
 <script src="../assets/common.js"></script>
 
 <main>
-  <section class="hero">
-    <p class="eyebrow" id="asof">Loading…</p>
-    <h2>Trade Value Chart</h2>
-    <p>Redraft values for 12-team, 1QB PPR leagues. Add up each side of a trade and compare. Values blend the expert
-      market with what each player is actually producing, and move after every game.</p>
-  </section>
-
-  <section class="controls" aria-label="Chart controls">
-    <div class="ctl-row">
-      <div class="ctl"><span class="ctl-l">Week</span><div class="chips" id="week-chips"></div></div>
-      <div class="ctl grow-1">
-        <label class="ctl-l" for="search">Find a player</label>
-        <input id="search" type="search" placeholder="Name or team" autocomplete="off" />
-      </div>
-      <div class="ctl tiers-ctl"><span class="ctl-l">Tiers</span><div class="tier-legend" id="tier-legend"></div></div>
+ <div id="market-view">
+  <section class="hero mk-head">
+    <div>
+      <p class="eyebrow" id="asof">Loading…</p>
+      <h2>Trade <em>market</em></h2>
+      <p>What every player is worth in a 12-team, 1QB PPR redraft trade, and where his price has been. Add up each
+        side of a deal and compare. Values move after every game.</p>
     </div>
+    <dl class="mk-stats" id="mk-stats"></dl>
   </section>
 
-  <div class="trade-layout">
-    <section class="panel trade-panel">
-      <div class="table-wrap">
-        <table class="trade" id="trade">
-          <colgroup><col class="c-val"><col><col class="c-tr"><col><col class="c-tr"><col><col class="c-tr"><col><col class="c-tr"></colgroup>
-          <thead>
-            <tr class="grp"><th></th><th colspan="2">Running back</th><th colspan="2">Wide receiver</th>
-              <th colspan="2">Tight end</th><th colspan="2">Quarterback</th></tr>
-            <tr><th class="num">Value</th>
-              <th>Name</th><th class="num">Trend</th><th>Name</th><th class="num">Trend</th>
-              <th>Name</th><th class="num">Trend</th><th>Name</th><th class="num">Trend</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-    <aside class="panel movers">
-      <h4>Biggest risers</h4>
-      <ul class="missed" id="risers"></ul>
-      <h4 class="spaced">Biggest fallers</h4>
-      <ul class="missed" id="fallers"></ul>
-    </aside>
+  <div class="mk-bar">
+    <div class="grp">
+      <div class="seg2" role="group" aria-label="View" id="view-seg">
+        <button type="button" data-view="list">Market</button><button type="button" data-view="chart">Classic chart</button></div>
+      <div class="seg2" role="group" aria-label="Position" id="pos-seg">
+        <button type="button" data-pos="ALL">All</button><button type="button" data-pos="QB">QB</button><button type="button" data-pos="RB">RB</button><button type="button" data-pos="WR">WR</button><button type="button" data-pos="TE">TE</button></div>
+    </div>
+    <div class="grp">
+      <label class="weekpick">Week <select id="week-sel"></select></label>
+      <input id="search" type="search" placeholder="Find a player or team" aria-label="Find a player or team" autocomplete="off" />
+    </div>
+  </div>
+
+  <div id="list-view">
+    <div class="mk-table" id="mk-table"></div>
+    <p class="note">Season change is from the first week a player was priced. Gaps in a chart are weeks he was off the market.
+      Select a player for his full listing.</p>
+  </div>
+
+  <div id="chart-view" hidden>
+    <div class="mk-bar"><div class="ctl tiers-ctl"><span class="ctl-l">Tiers</span><div class="tier-legend" id="tier-legend"></div></div></div>
+    <div class="trade-layout">
+      <section class="panel trade-panel">
+        <div class="table-wrap">
+          <table class="trade" id="trade">
+            <colgroup><col class="c-val"><col><col class="c-tr"><col><col class="c-tr"><col><col class="c-tr"><col><col class="c-tr"></colgroup>
+            <thead>
+              <tr class="grp"><th></th><th colspan="2">Running back</th><th colspan="2">Wide receiver</th>
+                <th colspan="2">Tight end</th><th colspan="2">Quarterback</th></tr>
+              <tr><th class="num">Value</th>
+                <th>Name</th><th class="num">Trend</th><th>Name</th><th class="num">Trend</th>
+                <th>Name</th><th class="num">Trend</th><th>Name</th><th class="num">Trend</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <aside class="panel movers">
+        <h4>Biggest risers</h4>
+        <ul class="missed" id="risers"></ul>
+        <h4 class="spaced">Biggest fallers</h4>
+        <ul class="missed" id="fallers"></ul>
+      </aside>
+    </div>
   </div>
 
   <section class="panel prose spaced-top">
     <h3>How the values are built</h3>
     <div id="trade-method"></div>
   </section>
+ </div>
+
+ <div id="listing-view" hidden></div>
 </main>
 
 <footer><p>Rankings: FantasyPros ECR via <a href="https://github.com/dynastyprocess/data" target="_blank" rel="noopener">DynastyProcess</a> ·
