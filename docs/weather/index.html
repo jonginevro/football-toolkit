@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Weather Report</title>
 <meta name="description" content="Game-time weather for every NFL game this week and what wind, rain, snow or cold usually means for fantasy scoring." />
-<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t){r.dataset.mode=t.mode;for(var k in t.vars)r.style.setProperty(k,t.vars[k])}else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
 <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
@@ -15,7 +18,7 @@
 <main>
   <section class="hero">
     <p class="eyebrow" id="asof">Loading…</p>
-    <h2>Game-day weather</h2>
+    <h2>Game-day <em>weather</em></h2>
     <p>The forecast for kickoff through the next few hours at every stadium, and what those conditions usually do
       to kickers, passing games and the run.</p>
   </section>

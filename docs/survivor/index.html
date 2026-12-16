@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Survivor Helper</title>
 <meta name="description" content="Survivor pool helper: mark the teams you've used and get this week's pick, planned so you don't burn a team you'll need later." />
-<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t){r.dataset.mode=t.mode;for(var k in t.vars)r.style.setProperty(k,t.vars[k])}else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
 <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
@@ -15,7 +18,7 @@
 <main>
   <section class="hero">
     <p class="eyebrow" id="asof">Loading…</p>
-    <h2>Survivor Helper</h2>
+    <h2>Survivor <em>Helper</em></h2>
     <p>Mark the teams you've already used. The pick is the team that gives you the best chance of surviving the next few
       weeks, not just this one, so you don't spend a team you'll need later.</p>
   </section>

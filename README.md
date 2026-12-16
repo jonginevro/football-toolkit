@@ -2,12 +2,20 @@
 
 A static site with a handful of football tools. In season the data rebuilds every 20 minutes while games are on and every 3 hours otherwise; daily in the offseason.
 
+The Trade Market is the centerpiece: every player priced like a stock. The tools are grouped into three categories.
+
+**Fantasy**
+- Trade Market: weekly redraft trade values (12-team, 1QB, PPR) as a sortable market with season charts, highs, lows
+  and week-over-week change, a page per player (`trade/?p=<gsis id>`), and the classic tiered chart one click away
 - Breakout Board: players most likely to jump to a startable level the rest of the season, weighted toward cheap ones
+
+**Pools**
+- Survivor Helper: mark the teams you've used and it plans the next few weeks of picks
+- Upset Watch: three long-shot underdogs a week with the most situational factors in their favor
+
+**Research**
 - Vegas Rankings: implied team totals from the spread and over/under, and each player's PPR/g scaled by them
 - Weather Report: game-time forecasts for outdoor stadiums and what the conditions usually mean
-- Trade Value Chart: weekly redraft trade values (12-team, 1QB, PPR) with week-over-week trend
-- Upset Watch: three long-shot underdogs a week with the most situational factors in their favor
-- Survivor Helper: mark the teams you've used and it plans the next few weeks of picks
 
 ## Running The App
 

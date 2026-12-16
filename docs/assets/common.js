@@ -1,4 +1,4 @@
-/* Shared shell for every page: brand + nav, dark/light themes with team-colored accents, data
+/* Shared shell for every page: brand + nav, dark/light theme, data
  * loading, small formatters.
  * Load it right after <header id="topbar" data-page="..."> so the nav renders
  * before the page paints. Exposes window.FT. */
@@ -10,25 +10,30 @@ window.FT = (() => {
   const script = document.currentScript;
   const ROOT = new URL("../", script.src); // docs/
 
-  const PAGES = [
-    { key: "breakouts", href: "breakouts/", label: "Breakout Board",
-      blurb: "Who's most likely to jump to a startable level over the rest of the season, weighted by how cheap they are." },
-    { key: "vegas", href: "vegas/", label: "Vegas Rankings",
-      blurb: "This week's lines turned into implied team totals, and every player's PPR scaled by how much Vegas likes his offense." },
-    { key: "weather", href: "weather/", label: "Weather Report",
-      blurb: "Game-time forecasts for every outdoor game and what wind, rain, snow or cold usually does to fantasy scoring." },
-    { key: "trade", href: "trade/", label: "Trade Value Chart",
-      blurb: "A week-by-week redraft trade value chart that updates after every game, with each player's trend." },
-    { key: "upsets", href: "upsets/", label: "Upset Watch",
-      blurb: "Three long shots a week with the most pointing their way: rest, travel, weather and injuries. Most will lose, but they're worth a look." },
-    { key: "survivor", href: "survivor/", label: "Survivor Helper",
-      blurb: "Mark the teams you've used and get this week's survivor pick, planned so you don't burn a team you'll need later." },
+  // Tools, grouped into the three categories the header and home page use.
+  const CATS = [
+    { key: "fantasy", label: "Fantasy", blurb: "Player values and who's about to break out, for redraft leagues." },
+    { key: "pools", label: "Pools", blurb: "Survivor and pick'em help: who to take, and who could pull an upset." },
+    { key: "research", label: "Research", blurb: "What the betting lines and the forecast say about each game." },
   ];
-
+  const PAGES = [
+    { key: "trade", cat: "fantasy", href: "trade/", label: "Trade Market",
+      blurb: "Every player priced like a stock: redraft trade values with charts, highs, lows and weekly change." },
+    { key: "breakouts", cat: "fantasy", href: "breakouts/", label: "Breakout Board",
+      blurb: "Who's most likely to jump to a startable level over the rest of the season, weighted by how cheap they are." },
+    { key: "survivor", cat: "pools", href: "survivor/", label: "Survivor Helper",
+      blurb: "Mark the teams you've used and get this week's survivor pick, planned so you don't burn a team you'll need later." },
+    { key: "upsets", cat: "pools", href: "upsets/", label: "Upset Watch",
+      blurb: "Three long shots a week with the most pointing their way: rest, travel, weather and injuries. Most will lose, but they're worth a look." },
+    { key: "vegas", cat: "research", href: "vegas/", label: "Vegas Rankings",
+      blurb: "This week's lines turned into implied team totals, and every player's PPR scaled by how much Vegas likes his offense." },
+    { key: "weather", cat: "research", href: "weather/", label: "Weather Report",
+      blurb: "Game-time forecasts for every outdoor game and what wind, rain, snow or cold usually does to fantasy scoring." },
+  ];
 
   // ---- themes: dark or light, with a team's colors as the accents ---------
   // [code, nickname, color, color2, color3, ESPN logo id] from nflverse's
-  // teams_colors_logos table, grouped by division for the picker.
+  // teams_colors_logos table, grouped by division. Used for logos.
   const DIVISIONS = [
     ["AFC East", [["BUF", "Bills", "#00338D", "#C60C30", "#0C2E82", "buf"], ["MIA", "Dolphins", "#008E97", "#F58220", "#005778", "mia"], ["NE", "Patriots", "#002244", "#C60C30", "#B0B7BC", "ne"], ["NYJ", "Jets", "#003F2D", "#000000", null, "nyj"]]],
     ["AFC North", [["BAL", "Ravens", "#241773", "#9E7C0C", "#9E7C0C", "bal"], ["CIN", "Bengals", "#FB4F14", "#000000", "#000000", "cin"], ["CLE", "Browns", "#FF3C00", "#311D00", "#A5ACAF", "cle"], ["PIT", "Steelers", "#000000", "#FFB612", "#C60C30", "pit"]]],
@@ -45,151 +50,41 @@ window.FT = (() => {
   const logoURL = (t, mode, px = 80) =>
     `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/${mode === "dark" ? "500-dark" : "500"}/${t.logo}.png&h=${px}&w=${px}`;
 
-  const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const rgb2hex = (c) => "#" + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("");
-  const mix = (a, b, w) => rgb2hex(hex2rgb(a).map((v, i) => v + (hex2rgb(b)[i] - v) * w)); // w of b into a
-  const lum = (h) => {
-    const [r, g, b] = hex2rgb(h).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const chroma = (h) => { const c = hex2rgb(h); return Math.max(...c) - Math.min(...c); };
-  const toHsl = (h) => {
-    const [r, g, b] = hex2rgb(h), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-    if (!d) return [0, 0, l];
-    const sat = d / (1 - Math.abs(2 * l - 1));
-    const hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return [(hue * 60 + 360) % 360, sat, l];
-  };
-  const fromHsl = ([hh, sat, l]) => {
-    const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs(((hh / 60) % 2) - 1)), m = l - c / 2;
-    const [r, g, b] = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
-    return rgb2hex([r + m, g + m, b + m]);
-  };
-  // Raise (dark page) or lower (light page) a color's lightness, keeping its
-  // hue and saturation, until it reads against bg. Returns the color and how
-  // far it had to move.
-  function readable(h, bg, target = 3.5) {
-    const up = lum(bg) < 0.2, [hh, sat, l0] = toHsl(h);
-    let l = l0, c = h;
-    for (let i = 0; i < 50 && contrast(c, bg) < target; i++) { l = Math.min(1, Math.max(0, l + (up ? 0.02 : -0.02))); c = fromHsl([hh, sat, l]); }
-    return { hex: c, moved: Math.abs(l - l0) };
-  }
-
-  const BG = { dark: "#0b0f17", light: "#f4f6f9" };
-  const PANEL = { dark: "#121826", light: "#ffffff" };
-
-  /** A team only recolors the accents; the page itself stays dark or light. */
-  function teamAccents(t, mode) {
-    const bg = PANEL[mode];
-    // accent (bars, highlights, active states): the most vivid team color once
-    // readable, the primary favored. accent-2 (links, controls): the next
-    // colorful one, or the accent again when the rest are black/silver.
-    // Only the two main colors: nflverse's third is often a minor trim color.
-    const opts = [[t.c1, 0.3], [t.c2, 0]].map(([c, bonus]) => {
-      const r = readable(c, bg);
-      // vivid beats dull; a color that had to move far from itself loses
-      return { hex: r.hex, score: chroma(r.hex) + bonus - r.moved * 0.9 };
-    });
-    const [a, ...rest] = [...opts].sort((x, y) => y.score - x.score);
-    const b = rest.find((o) => chroma(o.hex) > 0.25 && o.hex !== a.hex);
-    const accent = a.hex, accent2 = b ? b.hex : a.hex;
-    return {
-      accent, "accent-2": accent2,
-      "on-accent": contrast("#ffffff", accent) >= 3 ? "#ffffff" : "#111111",
-      "chip-on-bg": mix(PANEL[mode], accent2, mode === "dark" ? 0.16 : 0.12),
-      glow: mix(BG[mode], t.c1, mode === "dark" ? 0.22 : 0.1), // faint team tint at the top of the page
-    };
-  }
-  const ACCENT_VARS = ["accent", "accent-2", "on-accent", "chip-on-bg", "glow"];
-
-  // Saved as {mode: "dark"|"light", team: code|null}.
-  function loadTheme() {
+  // ---- theme: dark or light, saved as {mode} ------------------------------
+  function loadMode() {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
-      if (raw) {
-        if (raw.startsWith("{")) return JSON.parse(raw);
-        return TEAMS[raw] ? { mode: null, team: raw } : { mode: raw, team: null }; // previous format
-      }
-      const old = JSON.parse(localStorage.getItem("ft-prefs") || "null"); // earliest format
-      if (old) return { mode: old.mode, team: old.team || null };
+      if (raw && raw.startsWith("{")) return JSON.parse(raw).mode || null;
+      if (raw === "dark" || raw === "light") return raw; // older format
     } catch (_) { /* storage unavailable */ }
     return null;
   }
-  function saveTheme(v) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(v)); } catch (_) { /* private mode */ } }
   const systemMode = () => (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-  const saved = loadTheme();
-  const firstVisit = !saved;
-  let theme = { mode: (saved && saved.mode) || systemMode(), team: (saved && TEAMS[saved.team]) ? saved.team : null };
+  let theme = { mode: loadMode() || systemMode() };
+
+  const ICON_MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+  const ICON_SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 
   function applyTheme(th) {
     const root = document.documentElement;
     const mode = th.mode === "light" ? "light" : "dark";
-    for (const k of ACCENT_VARS) root.style.removeProperty(`--${k}`);
-    const t = TEAMS[th.team];
-    if (t) for (const [k, val] of Object.entries(teamAccents(t, mode))) root.style.setProperty(`--${k}`, val);
     root.dataset.mode = mode;
     root.style.colorScheme = mode;
     try { // read back by the snippet in each page's <head>, so the first paint is already themed
-      localStorage.setItem("ft-theme-css", JSON.stringify({ mode, vars: t ? Object.fromEntries(
-        Object.entries(teamAccents(t, mode)).map(([k, v]) => [`--${k}`, v])) : {} }));
+      localStorage.setItem("ft-theme-css", JSON.stringify({ mode }));
     } catch (_) { /* private mode */ }
-    const prof = document.getElementById("profile");
-    if (prof) prof.innerHTML = profileHTML(th);
+    const btn = document.getElementById("mode-btn");
+    if (btn) {
+      btn.innerHTML = mode === "dark" ? ICON_SUN : ICON_MOON;
+      btn.setAttribute("aria-label", `Switch to ${mode === "dark" ? "light" : "dark"} mode`);
+      btn.title = btn.getAttribute("aria-label");
+    }
+    document.querySelectorAll("img.tlogo[data-team]").forEach((i) => { i.src = logoURL(TEAMS[i.dataset.team], mode, +i.dataset.px); });
   }
-
-  /** Top-right button: your team (or "Pick your team"); opens the picker. */
-  const profileHTML = (th) => {
-    const t = TEAMS[th.team];
-    return `<button type="button" class="menu-btn team-btn" id="team-btn" aria-haspopup="dialog">
-      ${t ? `<img src="${logoURL(t, th.mode, 40)}" alt="${esc(t.name)}"><span class="tname">${esc(t.name)}</span>` : `<span>Pick your team</span>`}<i class="chev" aria-hidden="true"></i></button>`;
-  };
-
-  function picker() {
-    let dlg = document.getElementById("prefs");
-    if (!dlg) {
-      dlg = document.createElement("dialog");
-      dlg.id = "prefs";
-      dlg.className = "prefs";
-      const tile = (code, name) => `<button type="button" class="tile" data-team="${code}">
-        <img data-team="${code}" alt="">${esc(name)}</button>`;
-      const conf = (c) => `<section class="conf"><h3>${c}</h3><div class="conf-grid">${DIVISIONS
-        .filter(([div]) => div.startsWith(c))
-        .map(([div, ts]) => `<div class="div-col"><h4>${div.slice(4)}</h4>${ts.map(([code, name]) => tile(code, name)).join("")}</div>`)
-        .join("")}</div></section>`;
-      dlg.innerHTML = `<form method="dialog">
-        <header class="prefs-head">
-          <h2>Choose your team</h2>
-          <p>The site picks up your team's colors. You can change this any time.</p>
-          <button value="close" class="x" aria-label="Close">×</button>
-        </header>
-        <div class="confs">${conf("AFC")}${conf("NFC")}</div>
-        <footer class="prefs-foot">
-          <div class="seg" role="group" aria-label="Theme">
-            <button type="button" data-mode="dark">Dark</button><button type="button" data-mode="light">Light</button></div>
-          <button type="button" class="tile none" data-team="">No team</button>
-          <button value="done" class="done">Done</button>
-        </footer></form>`;
-      document.body.appendChild(dlg);
-      dlg.addEventListener("click", (e) => {
-        const b = e.target.closest("button[data-team]"), m = e.target.closest("[data-mode]");
-        if (b) theme = { ...theme, team: b.dataset.team || null };
-        else if (m) theme = { ...theme, mode: m.dataset.mode };
-        else { if (e.target === dlg) dlg.close(); return; } // backdrop
-        applyTheme(theme);
-        paint();
-      });
-      dlg.addEventListener("close", () => saveTheme(theme));
-    }
-    function paint() {
-      dlg.querySelectorAll("button[data-team]").forEach((b) => b.classList.toggle("on", (b.dataset.team || null) === theme.team));
-      dlg.querySelectorAll("[data-mode]").forEach((c) => c.classList.toggle("on", c.dataset.mode === theme.mode));
-      dlg.querySelectorAll("img[data-team]").forEach((i) => { i.src = logoURL(TEAMS[i.dataset.team], theme.mode); });
-    }
-    paint();
-    dlg.showModal();
-    dlg.querySelector(".tile.on, .done").focus({ preventScroll: true });
-    dlg.scrollTop = 0;
+  function toggleMode() {
+    theme = { mode: theme.mode === "dark" ? "light" : "dark" };
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(theme)); } catch (_) { /* private mode */ }
+    applyTheme(theme);
   }
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -208,7 +103,6 @@ window.FT = (() => {
     if (revealed) return;
     revealed = true;
     document.documentElement.classList.remove("loading");
-    if (firstVisit) setTimeout(picker, 350); // first visit: ask for a team once the page is up
   }
   document.documentElement.classList.add("loading");
   setTimeout(reveal, 1500); // never hold the page longer than this
@@ -250,38 +144,111 @@ window.FT = (() => {
     return `Updated ${new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
   }
 
+  const ICON_MENU = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const href = (p) => new URL(p, ROOT).pathname;
+
   function header() {
     const el = document.getElementById("topbar");
     if (!el) return;
     const active = el.dataset.page;
     const page = PAGES.find((p) => p.key === active);
-    const item = (p) => `<a href="${new URL(p.href, ROOT).pathname}" class="menu-item ${p.key === active ? "active" : ""}"
+    if (page) document.documentElement.dataset.cat = page.cat;
+    const item = (p) => `<a href="${href(p.href)}" class="menu-item ${p.key === active ? "active" : ""}"
         ${p.key === active ? 'aria-current="page"' : ""}><b>${esc(p.label)}</b><span>${esc(p.blurb)}</span></a>`;
+    const cat = (c) => `<div class="navcat ${page && page.cat === c.key ? "active" : ""}" data-cat="${c.key}">
+        <button type="button" class="navbtn" aria-expanded="false" aria-controls="nav-${c.key}"><i class="dot" aria-hidden="true"></i>${esc(c.label)}<i class="chev" aria-hidden="true"></i></button>
+        <div class="navpanel" id="nav-${c.key}"><div class="navpanel-h"><i class="dot" aria-hidden="true"></i>${esc(c.label.toUpperCase())}</div>
+          ${PAGES.filter((p) => p.cat === c.key).map(item).join("")}</div></div>`;
     el.innerHTML = `
-      <div class="crumbs">
-        <a class="brand" href="${ROOT.pathname}">${esc(BRAND)}</a>
-        <span class="crumb-sep" aria-hidden="true">/</span>
-        <div class="tools-menu">
-          <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu-panel">
-            ${esc(page ? page.label : "All tools")}<i class="chev" aria-hidden="true"></i></button>
-          <nav class="menu-panel" id="menu-panel" aria-label="Tools" hidden>
-            <div class="menu-grid">${PAGES.map(item).join("")}</div>
-            <a class="menu-home" href="${ROOT.pathname}">Overview of every tool</a>
-          </nav>
-        </div>
+      <div class="tb-left">
+        <a class="brand" href="${ROOT.pathname}" aria-label="${esc(BRAND)} home"><span class="mark" aria-hidden="true">FT</span><span class="bname">${esc(BRAND)}</span></a>
+        <nav class="mainnav" id="mainnav" aria-label="Tools">
+          ${CATS.map(cat).join("")}
+        </nav>
       </div>
-      <div class="profile" id="profile">${profileHTML(theme)}</div>`;
+      <div class="tb-right">
+        <button type="button" class="menu-btn icon-btn" id="mode-btn"></button>
+        <button type="button" class="menu-btn navtoggle" id="navtoggle" aria-label="Menu" aria-expanded="false" aria-controls="mainnav">${ICON_MENU}</button>
+      </div>`;
 
-    // the button is re-rendered by applyTheme, so listen on its wrapper
-    el.querySelector("#profile").addEventListener("click", (e) => { if (e.target.closest("#team-btn")) picker(); });
+    el.querySelector("#mode-btn").addEventListener("click", toggleMode);
 
-    const btn = el.querySelector("#menu-btn"), panel = el.querySelector("#menu-panel");
-    const setOpen = (open) => { panel.hidden = !open; btn.setAttribute("aria-expanded", open); };
-    btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(panel.hidden); });
-    document.addEventListener("click", (e) => { if (!panel.hidden && !panel.contains(e.target)) setOpen(false); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { setOpen(false); btn.focus(); } });
+    const cats = [...el.querySelectorAll(".navcat")];
+    const closeAll = (except) => cats.forEach((c) => { if (c !== except) { c.classList.remove("open"); c.querySelector(".navbtn").setAttribute("aria-expanded", "false"); } });
+    cats.forEach((c) => c.querySelector(".navbtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = !c.classList.contains("open");
+      closeAll(c);
+      c.classList.toggle("open", open);
+      e.currentTarget.setAttribute("aria-expanded", open);
+    }));
+    const tog = el.querySelector("#navtoggle");
+    tog.addEventListener("click", () => { const open = el.classList.toggle("open"); tog.setAttribute("aria-expanded", open); });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".navcat")) closeAll(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAll(); el.classList.remove("open"); } });
 
     document.title = page ? `${page.label} · ${BRAND}` : BRAND;
+  }
+
+  const listingURL = (id) => `${href("trade/")}?p=${encodeURIComponent(id)}`;
+
+  /** Team logo from ESPN's CDN, sized on their side so it stays small. */
+  const logo = (code, px = 36) => {
+    const t = TEAMS[code];
+    return t ? `<img class="tlogo" data-team="${code}" data-px="${px * 2}" src="${logoURL(t, theme.mode, px * 2)}" alt="" width="${px}" height="${px}" loading="lazy" decoding="async">` : "";
+  };
+
+  /** Headshot thumbnail, or initials when there's no picture. */
+  function avatar(url, name, px = 36) {
+    const ini = esc(String(name || "").split(" ").map((w) => w[0]).slice(0, 2).join(""));
+    return url ? `<img class="ava" src="${esc(thumb(url, px * 2))}" alt="" width="${px}" height="${px}" style="width:${px}px;height:${px}px" loading="lazy" decoding="async">`
+      : `<span class="ava" style="width:${px}px;height:${px}px" aria-hidden="true">${ini}</span>`;
+  }
+
+  /** Sparkline <svg>; nulls (weeks without a price) are skipped. */
+  function spark(vals, w = 96, h = 28, dir) {
+    const v = vals.filter((x) => x != null);
+    if (v.length < 2) return `<svg class="spark" width="${w}" height="${h}" aria-hidden="true"></svg>`;
+    const lo = Math.min(...v), span = Math.max(...v) - lo || 1, n = vals.length - 1;
+    const pts = vals.map((x, i) => (x == null ? null : `${(i * w / n).toFixed(1)},${(h - 2 - (x - lo) / span * (h - 4)).toFixed(1)}`)).filter(Boolean).join(" ");
+    const d = dir || (v[v.length - 1] > v[0] ? "up" : v[v.length - 1] < v[0] ? "down" : "flat");
+    return `<svg class="spark ${d}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}"/></svg>`;
+  }
+  const dir = (v) => (v == null || Math.abs(v) < 0.05 ? "flat" : v > 0 ? "up" : "down");
+  const chg = (v, d = 1) => `<span class="chg ${dir(v)}">${v == null ? "new" : signed(v, d)}</span>`;
+
+  /* ---- weather icons: one small line icon per forecast (WMO weather code), or a dome ---- */
+  const WX_PATHS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    partly: '<path d="M8 3.5v1.5M3.5 8H2M4.6 4.6l1 1M12.4 4.6l-1 1"/><path d="M5.3 11.2A3.5 3.5 0 1 1 11.6 8"/><path d="M8.5 20h9a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 8.4 13a3.5 3.5 0 0 0 .1 7z"/>',
+    cloud: '<path d="M7 19h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.6A3.3 3.3 0 0 0 7 19z"/>',
+    fog: '<path d="M4 9h16M3 13h18M5 17h14"/>',
+    rain: '<path d="M7 15h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+    snow: '<path d="M7 14h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.6A3.3 3.3 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01M10 22h.01M14 22h.01" stroke-width="3"/>',
+    storm: '<path d="M7 14h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.6A3.3 3.3 0 0 0 7 14z"/><path d="M12.5 14l-2 4h3l-2 4"/>',
+    wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>',
+    dome: '<path d="M3 19a9 9 0 0 1 18 0z"/><path d="M12 10v9M7.5 11.5l2 7.5M16.5 11.5l-2 7.5M2 19h20"/>',
+  };
+  const WX_LABEL = { sun: "Clear", moon: "Clear night", partly: "Partly cloudy", cloud: "Cloudy", fog: "Fog", rain: "Rain",
+    snow: "Snow", storm: "Thunderstorms", wind: "Windy", dome: "Indoors" };
+  /** Which icon a game gets: dome when it's indoors, wind when it's breezy and otherwise dry. */
+  function wxKind(g) {
+    if (!g) return null;
+    if (g.roof && g.roof !== "open" && g.roof !== "outdoors") return "dome";
+    const c = g.conditions;
+    if (!c) return g.level === 0 ? "dome" : null;
+    const code = c.code ?? 0, night = +String(g.kickoff).slice(11, 13) >= 17;
+    let k = code >= 95 ? "storm" : (code >= 71 && code <= 77) || code === 85 || code === 86 || c.snow > 0 ? "snow"
+      : code >= 51 ? "rain" : code >= 45 ? "fog" : code === 3 ? "cloud" : code >= 1 ? "partly" : night ? "moon" : "sun";
+    if (c.wind >= 15 && ["sun", "moon", "partly", "cloud"].includes(k)) k = "wind";
+    return k;
+  }
+  function wxIcon(g, px = 18) {
+    const k = wxKind(g);
+    if (!k) return "";
+    return `<span class="wxi ${k}" title="${WX_LABEL[k]}"><svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${WX_LABEL[k]}">${WX_PATHS[k]}</svg></span>`;
   }
 
   /** Every page's footer leads with the source code link. */
@@ -298,5 +265,6 @@ window.FT = (() => {
     // pages with no data to wait for
     setTimeout(() => { if (!inFlight) requestAnimationFrame(() => { if (!inFlight) reveal(); }); }, 0);
   });
-  return { BRAND, ROOT, PAGES, TEAMS, picker, thumb, esc, fmt, signed, getJSON, rows, posTag, injTag, kickoff, updated };
+  return { BRAND, ROOT, CATS, PAGES, TEAMS, thumb, esc, fmt, signed, getJSON, rows, posTag, injTag, kickoff, updated,
+    logo, avatar, spark, dir, chg, listingURL, wxIcon, wxKind, mode: () => theme.mode };
 })();
