@@ -11,6 +11,7 @@ Writes docs/data/:
   trade.json           week-by-week trade values for the current season
   upsets.json          this week's long shots, their upset scores and the method's track record
   survivor.json        every team's win chance for each remaining game, for survivor planning
+  confidence.json      the Confidence game's player pool: ratings, card stats, kickoffs
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ from . import config
 from .data import depth, espn, market, sleeper
 from .model import snapshot as snap
 from .model import train
-from .tools import schedule, survivor, trade, upsets, vegas, weather
+from .tools import confidence, schedule, survivor, trade, upsets, vegas, weather
 from .tools import value as ourvalue
 
 GROUP_INFO = {
@@ -350,7 +351,8 @@ def tools(season: int, week: int):
                         ("weather", lambda: weather.build(season, week)),
                         ("trade", lambda: trade.build(season, week)),
                         ("upsets", lambda: upsets.build(season, week)),
-                        ("survivor", lambda: survivor.build(season, week))):
+                        ("survivor", lambda: survivor.build(season, week)),
+                        ("confidence", lambda: confidence.build(season, week))):  # reads trade + vegas
         try:
             out = build()
             out["generated"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")

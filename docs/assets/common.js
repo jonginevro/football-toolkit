@@ -15,6 +15,7 @@ window.FT = (() => {
     { key: "fantasy", label: "Fantasy", blurb: "Player values and who's about to break out, for redraft leagues." },
     { key: "pools", label: "Pools", blurb: "Survivor and pick'em help: who to take, and who could pull an upset." },
     { key: "research", label: "Research", blurb: "What the betting lines and the forecast say about each game." },
+    { key: "games", label: "Games", blurb: "Play the week: draft a team from scratch and watch it score in real games." },
   ];
   const PAGES = [
     { key: "trade", cat: "fantasy", href: "trade/", label: "Trade Market",
@@ -33,6 +34,8 @@ window.FT = (() => {
       blurb: "This week's lines turned into implied team totals, and every player's PPR scaled by how much Vegas likes his offense." },
     { key: "weather", cat: "research", href: "weather/", label: "Weather Report",
       blurb: "Game-time forecasts for every outdoor game and what wind, rain, snow or cold usually does to fantasy scoring." },
+    { key: "confidence", cat: "games", href: "confidence/", label: "Confidence",
+      blurb: "Draft a new team every week, 13 rounds of five players with the ratings hidden until you pick, then ride it through Sunday." },
   ];
 
   // ---- themes: dark or light, with a team's colors as the accents ---------

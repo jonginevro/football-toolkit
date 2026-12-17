@@ -18,6 +18,7 @@
   --cat-fantasy:#c8f94a;
   --cat-pools:#7cc4ff;
   --cat-research:#f5c451;
+  --cat-games:#ff8f5a;
   --hit:#8fe36a;
   --near:#e5b94a;
   --g-talent:#4f8cff;
@@ -75,6 +76,7 @@
   --cat-fantasy:#3f7d00;
   --cat-pools:#1d6fb0;
   --cat-research:#8f6100;
+  --cat-games:#c4501b;
   --hit:#17875a;
   --near:#a77a12;
   color-scheme:light;
@@ -557,6 +559,7 @@ html.loading main{opacity:0}
 :root[data-cat=fantasy]{--cat:var(--cat-fantasy)}
 :root[data-cat=pools]{--cat:var(--cat-pools)}
 :root[data-cat=research]{--cat:var(--cat-research)}
+:root[data-cat=games]{--cat:var(--cat-games)}
 .tb-left{display:flex;align-items:center;gap:22px;min-width:0;flex:1}
 .tb-right{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none}
 .brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--text);white-space:nowrap;line-height:1}
@@ -573,6 +576,7 @@ html.loading main{opacity:0}
 .navcat[data-cat=fantasy]{--c:var(--cat-fantasy)}
 .navcat[data-cat=pools]{--c:var(--cat-pools)}
 .navcat[data-cat=research]{--c:var(--cat-research)}
+.navcat[data-cat=games]{--c:var(--cat-games)}
 .navcat.active .navbtn,.nav-link.active{color:var(--text);background:color-mix(in srgb,var(--c,var(--cat-fantasy)) 16%,transparent)}
 .nav-link.active{--c:var(--cat-fantasy)}
 .chev{width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);
@@ -629,7 +633,7 @@ html.loading main{opacity:0}
 .sec-h h2{margin:0;font-size:24px;font-weight:850;letter-spacing:-.02em}
 .sec-h p{margin:0;font-size:13px;color:var(--muted)}
 .cat-l{display:block;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
-.cat-l.fantasy{color:var(--cat-fantasy)} .cat-l.pools{color:var(--cat-pools)} .cat-l.research{color:var(--cat-research)}
+.cat-l.fantasy{color:var(--cat-fantasy)} .cat-l.pools{color:var(--cat-pools)} .cat-l.research{color:var(--cat-research)} .cat-l.games{color:var(--cat-games)}
 .block{margin-top:40px}
 .ticker{display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--panel-2);overflow:hidden;position:relative}
 .ticker-lab{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 16px 0 24px;
@@ -694,7 +698,7 @@ html.loading main{opacity:0}
 @media (max-width:960px){ .catcard.wide .cat-tools{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:700px){ .cats{grid-template-columns:1fr} .catcard.wide .cat-tools{grid-template-columns:1fr} }
 .catcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;--c:var(--muted)}
-.catcard.fantasy{--c:var(--cat-fantasy)} .catcard.pools{--c:var(--cat-pools)} .catcard.research{--c:var(--cat-research)}
+.catcard.fantasy{--c:var(--cat-fantasy)} .catcard.pools{--c:var(--cat-pools)} .catcard.research{--c:var(--cat-research)} .catcard.games{--c:var(--cat-games)}
 .catcard-h{padding:18px 22px 14px}
 .catcard-h b{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:850;letter-spacing:.16em;color:var(--c)}
 .catcard-h b::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)}

@@ -265,7 +265,17 @@
     return list(top.map((r) => li(`${posTag(r.pos)}${esc(r.name)}`, `${fmt(r.proj)} proj`)));
   }
 
-  const PEEK = { vegas, weather, trade, upsets, survivor, waivers, calc, sitstart };
+  // this week's game, from what's saved in the browser
+  async function confidence() {
+    const d = await FT.getJSON("confidence.json");
+    let e = null;
+    try { e = (JSON.parse(localStorage.getItem("ft-confidence")) || { weeks: {} }).weeks[`${d.season}-${d.week}`]; } catch (_) { /* none */ }
+    const picks = e ? e.rounds.filter((r) => r.pick != null).length : 0;
+    const status = !e ? "Not started" : picks < 13 ? `${picks} of 13 picks made` : e.captain ? "Team set" : "Pick a captain";
+    return list([li(`Week ${d.week} draft`, esc(status)), li("Players in the pool", d.rows.length)]);
+  }
+
+  const PEEK = { vegas, weather, trade, upsets, survivor, waivers, calc, sitstart, confidence };
 
   // a category with more than three tools spans the row and lays its tools out in a grid
   $("#tools").innerHTML = CATS.map((c) => {

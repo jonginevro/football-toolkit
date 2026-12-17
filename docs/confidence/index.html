@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Confidence</title>
+<meta name="description" content="Confidence: draft a new fantasy team every week, five players a round with the ratings hidden until you pick, then score it with real NFL games." />
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
+<link rel="stylesheet" href="../assets/site.css" />
+<link rel="stylesheet" href="confidence.css" />
+</head>
+<body>
+<header class="topbar" id="topbar" data-page="confidence"></header>
+<script src="../assets/common.js"></script>
+
+<main>
+  <section class="hero cf-hero">
+    <p class="eyebrow" id="asof">Loading…</p>
+    <h2>Confi<em>dence</em></h2>
+    <p id="cf-tag">Thirteen rounds, five players a round, ratings hidden until you pick. Build the best team you can,
+      set your lineup, name a captain, and watch it score.</p>
+  </section>
+
+  <div id="cf-app" class="cf-app" aria-live="polite"></div>
+
+  <section class="panel spaced-top" id="cf-history" hidden></section>
+
+  <section class="panel prose spaced-top cf-how">
+    <h3>How it works</h3>
+    <p><b>The draft</b>Every week you draft a new team: thirteen rounds, five players each, one pick a round and no
+      takebacks. Rounds come in a random order: one for each starting spot (QB, two RBs, two WRs, TE, flex and
+      kicker) and five bench rounds that mix positions. Every player's rating is hidden until you lock in your pick,
+      then all five are revealed. Each draft gets the same spread of strong and weak rounds, dealt at random, so a
+      thin running back round can be rescued by a great back in a bench round.</p>
+    <p><b>Ratings</b>Out of 100, they measure how good a pick a player is at his position this week (the same
+      projections behind the <a href="../sitstart/">Sit or Start</a> page). They pick the rounds and grade your
+      team; they don't score points. <b>Elite</b> is 90 and up, <b>gold</b> 80 to 89, <b>silver</b> 70 to 79 and
+      <b>bronze</b> below that. Your <b>draft grade</b> is how close you came to taking the best player each round.</p>
+    <p><b>Game day</b>Move players between your lineup and bench as you like until their games kick off. Name one
+      starter your <b>Confidence Captain</b> for double points. Scoring is half PPR, live from real games, and only
+      starters count. Players ruled out are left out of the draft; if one of yours is ruled out later, swap in a bench
+      player before his game.</p>
+  </section>
+</main>
+
+<footer><p>Live stats from <a href="https://sleeper.com" target="_blank" rel="noopener">Sleeper</a>. <span id="generated"></span></p></footer>
+
+<script src="confidence.js"></script>
+</body>
+</html>

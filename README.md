@@ -26,6 +26,13 @@ The Trade Market is the centerpiece: every player priced like a stock. The tools
 - Vegas Rankings: implied team totals from the spread and over/under, and each player's PPR/g scaled by them
 - Weather Report: game-time forecasts for outdoor stadiums and what the conditions usually mean
 
+**Games**
+- Confidence (`confidence/`): a weekly draft game. Thirteen rounds of five players (one per starting spot plus five
+  mixed bench rounds, in random order), ratings hidden until you pick, then set a lineup, name a captain for double
+  points and score it live in half PPR. Ratings (`src/tools/confidence.py`) are this week's projection put on one
+  scale across positions; every draft deals the same set of round strengths at random. Progress and history stay
+  in the browser, and live stats come straight from Sleeper
+
 ## Running The App
 
 ```bash
