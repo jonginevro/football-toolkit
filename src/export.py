@@ -9,7 +9,6 @@ Writes docs/data/:
   vegas.json           this week's lines, implied team totals, Vegas-adjusted PPR
   weather.json         game-time forecasts for this week's slate and what they mean
   trade.json           week-by-week trade values for the current season
-  experts.json         our projections and values vs the experts' consensus, graded
   upsets.json          this week's long shots, their upset scores and the method's track record
   survivor.json        every team's win chance for each remaining game, for survivor planning
 """
@@ -27,7 +26,7 @@ from . import config
 from .data import depth, espn, market, sleeper
 from .model import snapshot as snap
 from .model import train
-from .tools import experts, schedule, survivor, trade, upsets, vegas, weather
+from .tools import schedule, survivor, trade, upsets, vegas, weather
 from .tools import value as ourvalue
 
 GROUP_INFO = {
@@ -350,7 +349,6 @@ def tools(season: int, week: int):
     for name, build in (("vegas", lambda: vegas.build(season, week)),
                         ("weather", lambda: weather.build(season, week)),
                         ("trade", lambda: trade.build(season, week)),
-                        ("experts", lambda: experts.build(season, week, train.load())),
                         ("upsets", lambda: upsets.build(season, week)),
                         ("survivor", lambda: survivor.build(season, week))):
         try:

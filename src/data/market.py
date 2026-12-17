@@ -19,7 +19,7 @@ UNRANKED = 400.0  # off every expert's list: priced like waiver-wire dust
 
 @functools.lru_cache(maxsize=None)
 def _ecr() -> pd.DataFrame:
-    cols = ["page_type", "id", "ecr", "best", "worst", "scrape_date"]  # one cached file serves experts.py too
+    cols = ["page_type", "id", "ecr", "best", "worst", "scrape_date"]
     e = nflverse._load("db_fpecr", f"{DP}/db_fpecr.parquet", 24 * 3, columns=cols)
     e = e[e["page_type"] == "redraft-overall"].copy()
     e["scrape_date"] = pd.to_datetime(e["scrape_date"])
@@ -65,7 +65,7 @@ POS_PAGES = {"redraft-qb": "QB", "redraft-rb": "RB", "redraft-wr": "WR", "redraf
 
 @functools.lru_cache(maxsize=None)
 def _pages() -> pd.DataFrame:
-    cols = ["page_type", "id", "ecr", "best", "worst", "scrape_date"]  # one cached file serves experts.py too
+    cols = ["page_type", "id", "ecr", "best", "worst", "scrape_date"]
     e = nflverse._load("db_fpecr", f"{DP}/db_fpecr.parquet", 24 * 3, columns=cols)
     e = e[e["page_type"].isin(["redraft-overall", *POS_PAGES])].copy()
     e["scrape_date"] = pd.to_datetime(e["scrape_date"])

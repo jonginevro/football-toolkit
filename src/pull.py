@@ -17,7 +17,7 @@ from . import config
 
 SITE = "https://footballtoolkit.com/data/"
 FILES = ["meta.json", "board.json", "vegas.json", "weather.json", "trade.json",
-         "upsets.json", "survivor.json", "experts.json"]
+         "upsets.json", "survivor.json"]
 
 
 def _reject(c):

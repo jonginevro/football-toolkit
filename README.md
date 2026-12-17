@@ -12,12 +12,11 @@ The Trade Market is the centerpiece: every player priced like a stock. The tools
   backups, add/drop buzz and breakout odds. FantasyPros' expert consensus is shown next to it as the market price,
   and the gap is the edge
 - Trade Calculator: both sides of a deal on our values and the experts' prices, with a verdict and what evens it out
-- Waiver Wire: players most leagues haven't rostered, ranked by our value, this week's projection, work inherited
-  from injured teammates, and breakout odds
+- Waiver Wire: who to pick up, in four tabs that share one league-depth setting: best available (our value), this
+  week (next-game projection), injury fill-ins (work inherited from injured teammates) and Breakouts, the breakout
+  model's board (`breakouts/`): players most likely to jump to a startable level the rest of the season, priced by
+  our trade value and feeding their odds back into it, with every past board graded
 - Sit or Start: next-game projections with matchup, chance he plays, range and head-to-head odds
-- Us vs the Experts: our weekly projections and rest-of-season values graded against the expert consensus
-- Breakout Board: players most likely to jump to a startable level the rest of the season, priced by our trade value
-  (and feeding their odds back into it)
 
 **Pools**
 - Survivor Helper: mark the teams you've used and it plans the next few weeks of picks

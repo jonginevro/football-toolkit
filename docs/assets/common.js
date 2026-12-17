@@ -23,12 +23,8 @@ window.FT = (() => {
       blurb: "Put both sides of a deal on the scale with our values, see what the experts would say, and what evens it out." },
     { key: "sitstart", cat: "fantasy", href: "sitstart/", label: "Sit or Start",
       blurb: "Who to start this week: our projections with matchup, injury odds and each player's range, head to head." },
-    { key: "waivers", cat: "fantasy", href: "waivers/", label: "Waiver Wire",
-      blurb: "The best players most leagues have left on waivers: rest-of-season pickups, streamers, injury fill-ins and breakout stashes." },
-    { key: "experts", cat: "fantasy", href: "experts/", label: "Us vs the Experts",
-      blurb: "Our projections graded against the expert consensus every week: who was right when we disagreed." },
-    { key: "breakouts", cat: "fantasy", href: "breakouts/", label: "Breakout Board",
-      blurb: "Who's most likely to jump to a startable level over the rest of the season, weighted by how cheap they are." },
+    { key: "waivers", cat: "fantasy", href: "waivers/", label: "Waiver Wire", also: ["breakouts"],
+      blurb: "Who to pick up: the best players left on waivers, this week's streamers, injury fill-ins and breakouts before they happen." },
     { key: "survivor", cat: "pools", href: "survivor/", label: "Survivor Helper",
       blurb: "Mark the teams you've used and get this week's survivor pick, planned so you don't burn a team you'll need later." },
     { key: "upsets", cat: "pools", href: "upsets/", label: "Upset Watch",
@@ -161,10 +157,11 @@ window.FT = (() => {
     const el = document.getElementById("topbar");
     if (!el) return;
     const active = el.dataset.page;
-    const page = PAGES.find((p) => p.key === active);
+    const page = PAGES.find((p) => p.key === active || (p.also || []).includes(active));
     if (page) document.documentElement.dataset.cat = page.cat;
-    const item = (p) => `<a href="${href(p.href)}" class="menu-item ${p.key === active ? "active" : ""}"
-        ${p.key === active ? 'aria-current="page"' : ""}><b>${esc(p.label)}</b><span>${esc(p.blurb)}</span></a>`;
+    const on = (p) => p === page;
+    const item = (p) => `<a href="${href(p.href)}" class="menu-item ${on(p) ? "active" : ""}"
+        ${on(p) ? 'aria-current="page"' : ""}><b>${esc(p.label)}</b><span>${esc(p.blurb)}</span></a>`;
     const cat = (c) => `<div class="navcat ${page && page.cat === c.key ? "active" : ""}" data-cat="${c.key}">
         <button type="button" class="navbtn" aria-expanded="false" aria-controls="nav-${c.key}"><i class="dot" aria-hidden="true"></i>${esc(c.label)}<i class="chev" aria-hidden="true"></i></button>
         <div class="navpanel" id="nav-${c.key}"><div class="navpanel-h"><i class="dot" aria-hidden="true"></i>${esc(c.label.toUpperCase())}</div>
@@ -211,6 +208,27 @@ window.FT = (() => {
     let prev = 0;
     return h.map((v, i) => (i < first || i > last ? 0 : (prev = v ?? prev)));
   }
+
+  /* ---- Waiver Wire: one tool across two pages (waivers/ and breakouts/) ---- */
+  const PICKUP_TABS = [["ros", "Best available"], ["week", "This week"], ["fill", "Injury fill-ins"], ["breakouts", "Breakouts"]];
+  /** The tool's tab strip; `on` is the active tab. Lists live on waivers/#tab, breakouts on its own page. */
+  const pickupTabs = (on) => `<nav class="seg2 picktabs" aria-label="Waiver Wire">${PICKUP_TABS.map(([k, label]) =>
+    `<a href="${href(k === "breakouts" ? "breakouts/" : `waivers/#${k}`)}" class="${k === on ? "on" : ""}"
+      ${k === on ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
+  /** Put the tab strip in `el`, scrolled so the active tab shows on a narrow screen. */
+  function mountPickupTabs(el, on) {
+    el.innerHTML = pickupTabs(on);
+    const nav = el.firstElementChild, a = nav.querySelector(".on");
+    if (a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - 8;
+  }
+  /** League depth, shared by both pages: show players rostered in under this share of leagues (0 = everyone). */
+  const OWN_KEY = "ft-own";
+  const ownLimit = (fallback) => { try { const v = localStorage.getItem(OWN_KEY); return v == null ? fallback : +v; } catch (_) { return fallback; } };
+  const setOwnLimit = (v) => { try { localStorage.setItem(OWN_KEY, String(v)); } catch (_) { /* private mode */ } };
+  /** On waivers in most leagues at `limit`: ESPN roster % when known, else outside the experts' top 120. */
+  const onWaivers = (r, limit, known) => !limit || (known ? (r.own ?? 0) < limit : r.ecr == null || r.ecr > 120);
+  const OWN_OPTIONS = (sel) => [[25, "25%"], [40, "40%"], [50, "50%"], [65, "65%"], [0, "Any"]]
+    .map(([v, l]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${l}</option>`).join("");
 
   const listingURL = (id) => `${href("trade/")}?p=${encodeURIComponent(id)}`;
 
@@ -288,5 +306,5 @@ window.FT = (() => {
     setTimeout(() => { if (!inFlight) requestAnimationFrame(() => { if (!inFlight) reveal(); }); }, 0);
   });
   return { BRAND, ROOT, CATS, PAGES, TEAMS, thumb, esc, fmt, signed, getJSON, rows, posTag, injTag, kickoff, updated,
-    logo, avatar, spark, dir, chg, listingURL, fillHist, wxIcon, wxKind, mode: () => theme.mode };
+    logo, avatar, spark, dir, chg, listingURL, fillHist, pickupTabs, mountPickupTabs, ownLimit, setOwnLimit, onWaivers, OWN_OPTIONS, wxIcon, wxKind, mode: () => theme.mode };
 })();

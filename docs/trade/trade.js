@@ -255,8 +255,7 @@
         week ${s.end_week}, times ${s.scale}. The best players land near 100.</p>
       <p>Each of his remaining games is projected by a model trained on every game since 2016: his usage (targets,
         carries, snap share, target and air-yards share), recent form, last season, the defense he faces, home or away,
-        and Vegas' implied total for his team when there's a line. On past seasons it beat the expert consensus on
-        start/sit calls (see <a href="../experts/">Us vs the Experts</a>). Then the news: the injury report and live injury tags turn into a chance he plays each game,
+        and Vegas' implied total for his team when there's a line. Then the news: the injury report and live injury tags turn into a chance he plays each game,
         so a questionable tag costs a little, out costs a game, and IR or a season-ending injury costs the rest of the
         season. The points an injured player will miss go to the healthy players behind him on the depth chart
         (${Math.round(s.transfer * 100)}% of them, mostly to the backup). In the live week, a player being added in

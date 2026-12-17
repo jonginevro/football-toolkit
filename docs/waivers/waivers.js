@@ -4,18 +4,16 @@
   "use strict";
   const { esc, fmt, signed } = FT;
   const $ = (s) => document.querySelector(s);
-  const S = { V: null, tab: "ros", pos: "ALL", own: 50, known: false };
+  const S = { V: null, tab: "ros", pos: "ALL", own: FT.ownLimit(50), known: false };
   const TABS = {
     ros: { key: (r) => r.value, lede: "Ranked by our rest-of-season value." },
     week: { key: (r) => r.proj ?? 0, lede: "Ranked by our projection for his next game." },
     fill: { key: (r) => r.boost ?? 0, lede: "Picking up work from an injured teammate, ranked by the rest-of-season points that adds.",
             keep: (r) => (r.boost ?? 0) >= 1 },
-    stash: { key: (r) => (r.breakout ?? 0) * (r.upside ?? 0), lede: "Ranked by his chance to break out times the value he'd add if he does.",
-             keep: (r) => (r.breakout ?? 0) > 0.05 },
   };
 
   /** on waivers in most leagues: ESPN roster % when we have it, else the experts' rank as a stand-in */
-  const available = (r) => (S.known ? (r.own ?? 0) < S.own : r.ecr == null || r.ecr > 120);
+  const available = (r) => FT.onWaivers(r, S.own, S.known);
 
   function why(r) {
     const out = [];
@@ -29,7 +27,7 @@
   }
 
   function render() {
-    document.querySelectorAll("#tab-seg button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
+    FT.mountPickupTabs($("#tab-seg"), S.tab);
     document.querySelectorAll("#pos-seg button").forEach((b) => b.classList.toggle("on", b.dataset.pos === S.pos));
     const t = TABS[S.tab];
     let list = S.V.rows.filter((r) => available(r) && (S.pos === "ALL" || r.pos === S.pos) && (!t.keep || t.keep(r)));
@@ -54,9 +52,12 @@
     S.known = S.V.rows.some((r) => r.own != null);
     $("#asof").textContent = `Fantasy · ${d.season} · week ${d.current}`;
     $("#generated").textContent = `${FT.updated(d.generated)}.`;
-    $("#tab-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.tab = b.dataset.tab; render(); } });
+    const fromHash = () => { const t = location.hash.slice(1); S.tab = TABS[t] ? t : "ros"; };
+    fromHash();
+    window.addEventListener("hashchange", () => { fromHash(); render(); });
+    $("#own-sel").innerHTML = FT.OWN_OPTIONS(S.own);
     $("#pos-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.pos = b.dataset.pos; render(); } });
-    $("#own-sel").addEventListener("change", (e) => { S.own = +e.target.value; render(); });
+    $("#own-sel").addEventListener("change", (e) => { S.own = +e.target.value; FT.setOwnLimit(S.own); render(); });
     render();
   }
   init();

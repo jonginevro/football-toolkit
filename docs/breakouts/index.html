@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Breakout Board</title>
+<title>Breakouts · Waiver Wire</title>
 <meta name="description" content="Ranks NFL skill players by their chance to break out over the rest of the season, with every preseason board since 2020 graded against what actually happened." />
 <script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,8 +18,12 @@
 <main>
   <section class="hero">
     <p class="eyebrow" id="asof">Loading…</p>
-    <h2>Who's about to <em>break out?</em></h2>
-    <p>Players most likely to jump to a startable level over the rest of the season, weighted by how cheap they are to get.</p>
+    <h2>Waiver <em>wire</em></h2>
+    <p>Everyone worth picking up, by our values: the best players most leagues have left, this week's streamers, the
+      backup whose starter just got hurt, and the breakouts to stash before they happen.</p>
+    <div id="pick-tabs" class="pick-tabs-wrap"></div>
+    <p class="muted bo-lede">Players most likely to jump to a startable level over the rest of the season, weighted by how
+      cheap they are to get. <span id="stats-through"></span></p>
     <nav class="subnav" id="tabs" aria-label="Breakout sections">
       <a href="#board" data-tab="board">Board</a>
       <a href="#history" data-tab="history">History</a>
@@ -35,6 +39,10 @@
       <div class="ctl">
         <label class="ctl-l" for="exp">Max experience</label>
         <div class="range"><input type="range" id="exp" min="0" max="15" step="1" /><span class="v" id="exp-v"></span></div>
+      </div>
+      <div class="ctl">
+        <label class="ctl-l" for="own" title="Only players rostered in fewer leagues than this (ESPN). Shared with the rest of the Waiver Wire.">Rostered under</label>
+        <select id="own"></select>
       </div>
       <div class="ctl">
         <label class="ctl-l" for="tier">Value tier</label>

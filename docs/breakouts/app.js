@@ -86,12 +86,13 @@
       }
     } catch (_) { /* storage unavailable: defaults are fine */ }
     S.board = rows(board);
+    S.own = FT.ownLimit(50);
+    S.ownKnown = S.board.some((r) => r.own != null);
+    FT.mountPickupTabs($("#pick-tabs"), "breakouts");
     S.season = meta.history_seasons[meta.history_seasons.length - 1];
 
-    const st = meta.mode === "preseason"
-      ? `${meta.season} preseason`
-      : `${meta.season} · going into week ${meta.week} · stats through week ${meta.stats_through}`;
-    $("#asof").textContent = st;
+    $("#asof").textContent = meta.mode === "preseason" ? `Fantasy · ${meta.season} · preseason` : `Fantasy · ${meta.season} · week ${meta.week}`;
+    $("#stats-through").textContent = meta.mode === "preseason" ? "" : `Stats through week ${meta.stats_through}.`;
     $("#generated").textContent = `Updated ${new Date(meta.generated).toLocaleString()}.`;
 
     buildSliders();
@@ -298,6 +299,8 @@
     exp.value = S.maxExp;
     $("#exp-v").textContent = `${S.maxExp} yrs`;
     exp.addEventListener("input", () => { S.maxExp = +exp.value; $("#exp-v").textContent = `${S.maxExp} yrs`; saveSettings(); renderBoard(); });
+    $("#own").innerHTML = FT.OWN_OPTIONS(S.own);
+    $("#own").addEventListener("change", (e) => { S.own = +e.target.value; FT.setOwnLimit(S.own); renderBoard(); });
     $("#tier").value = S.tier;
     $("#tier").addEventListener("change", (e) => { S.tier = e.target.value; saveSettings(); renderBoard(); });
     $("#search").addEventListener("input", (e) => { S.q = e.target.value.trim().toLowerCase(); renderBoard(); });
@@ -328,7 +331,7 @@
   function renderBoard() {
     const scored = S.board.map((r) => ({ ...r, prob: sigmoid(logit(r)), score: score(r) }));
     const rankOf = new Map([...scored].sort((a, b) => b.score - a.score).map((r, i) => [r.id, i + 1]));
-    let list = scored.filter((r) => S.pos.has(r.pos) && r.exp <= S.maxExp && inTier(r));
+    let list = scored.filter((r) => S.pos.has(r.pos) && r.exp <= S.maxExp && inTier(r) && FT.onWaivers(r, S.own, S.ownKnown));
     if (S.q) list = list.filter((r) => r.name.toLowerCase().includes(S.q) || r.team.toLowerCase() === S.q);
 
     const key = S.sort;
@@ -345,9 +348,10 @@
       th.classList.toggle("sorted", th.dataset.sort === key));
 
     const max = Math.max(...scored.map((r) => r.score), 1);
-    $("#board tbody").innerHTML = list.slice(0, S.topN).map((r) => {
+    $("#board tbody").innerHTML = list.slice(0, S.topN).map((r, i) => {
+      // rank within what's shown when the roster filter hides players, overall rank otherwise
       const row = `<tr data-id="${esc(r.id)}">
-        <td class="num muted">${rankOf.get(r.id)}</td>
+        <td class="num muted">${S.own ? i + 1 : rankOf.get(r.id)}</td>
         <td>${playerCell(r)}</td>
         <td><div class="scorebar"><span class="bar"><i style="width:${(r.score / max) * 100}%"></i></span>
           <b>${r.score.toFixed(1)}</b></div></td>
