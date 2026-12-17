@@ -3,7 +3,6 @@
   "use strict";
   const { esc, fmt, signed, posTag, PAGES, CATS, ROOT, logo, avatar, spark, chg, dir, listingURL, wxIcon } = FT;
   const $ = (s) => document.querySelector(s);
-  const sigmoid = (x) => 1 / (1 + Math.exp(-x));
   const page = (k) => new URL(PAGES.find((p) => p.key === k).href, ROOT).pathname;
   const lastName = (n) => n.replace(/ (Jr\.|Sr\.|II|III|IV)$/, "").split(" ").slice(-1)[0].toUpperCase();
 
@@ -160,7 +159,10 @@
       $("#slate").innerHTML = all ? ordered.map((g) => card(g, why.get(g.id))).join("") : featured.map((g) => card(g, why.get(g.id))).join("");
       const btn = $("#slate-more");
       btn.hidden = ordered.length <= featured.length;
-      btn.textContent = all ? "Show the 4 to watch" : `Show all ${ordered.length} games`;
+      btn.innerHTML = `${all ? "Just the 4 to watch" : `All ${ordered.length} games`}<i class="chev" aria-hidden="true"></i>`;
+      btn.classList.toggle("open", all);
+      $("#slate-sub").firstChild.textContent = all ? `All ${ordered.length} games, in kickoff order, with each team's implied points · `
+        : "Four games to watch, with each team's implied points · ";
       btn.setAttribute("aria-expanded", all);
     };
     $("#slate-more").addEventListener("click", () => { all = !all; paint(); if (!all) $("#slate-h").scrollIntoView({ block: "nearest" }); });
@@ -195,20 +197,6 @@
   /* ---- every tool, by category, each with a live peek at its data ---- */
   const list = (items) => `<ul class="peek">${items.join("")}</ul>`;
   const li = (left, right) => `<li><span>${left}</span><span class="r">${right}</span></li>`;
-
-  // Same default scoring the Breakout Board uses (no slider changes, up to year 7).
-  async function breakouts() {
-    const [meta, board] = await Promise.all([FT.getJSON("meta.json"), FT.getJSON("board.json")]);
-    const v = meta.value;
-    const score = (r) => {
-      const p = sigmoid(r.base + (r.notes || 0) + r.talent + r.role + r.profile + r.ceiling);
-      const z = (Math.log10(Math.max(r.ecr ?? v.unranked, 1)) - Math.log10(v.peak_rank)) / v.sigma;
-      return 100 * p * (v.floor + (1 - v.floor) * Math.exp(-0.5 * z * z));
-    };
-    const top = FT.rows(board).filter((r) => r.exp <= 6).map((r) => ({ r, s: score(r) }))
-      .sort((a, b) => b.s - a.s).slice(0, 3);
-    return list(top.map(({ r, s }) => li(`${posTag(r.pos)}${esc(r.name)}`, fmt(s))));
-  }
 
   async function vegas() {
     const d = await FT.getJSON("vegas.json");
@@ -251,15 +239,58 @@
       li(`${esc(s.team)} <span class="muted">${s.at} ${esc(s.opp)}</span>`, `${Math.round(s.p * 100)}% to win`)));
   }
 
-  const PEEK = { breakouts, vegas, weather, trade, upsets, survivor };
+  async function marketRows() {
+    const d = await FT.getJSON("trade.json");
+    const w = d.weeks.find((x) => x.week === d.current);
+    return FT.rows({ cols: d.cols, rows: [...w.rows, ...(d.extra || [])] });
+  }
 
-  $("#tools").innerHTML = CATS.map((c) => `<div class="catcard ${c.key}">
+  // the Waiver Wire page's own default: rostered in under half of leagues, or outside the experts' top 120
+  async function waivers() {
+    const all = await marketRows();
+    const known = all.some((r) => r.own != null);
+    const free = all.filter((r) => (known ? (r.own ?? 0) < 50 : r.ecr == null || r.ecr > 120))
+      .sort((a, b) => b.value - a.value).slice(0, 3);
+    return list(free.map((r) => li(`${posTag(r.pos)}${esc(r.name)}`, fmt(r.value))));
+  }
+
+  // buy-low targets: who we value furthest above the experts' price
+  async function calc() {
+    const top = (await marketRows()).filter((r) => r.edge != null && r.value >= 15).sort((a, b) => b.edge - a.edge).slice(0, 3);
+    return list(top.map((r) => li(`${posTag(r.pos)}${esc(r.name)}`, `${signed(r.edge)} vs experts`)));
+  }
+
+  async function sitstart() {
+    const top = (await marketRows()).filter((r) => r.proj != null).sort((a, b) => b.proj - a.proj).slice(0, 3);
+    return list(top.map((r) => li(`${posTag(r.pos)}${esc(r.name)}`, `${fmt(r.proj)} proj`)));
+  }
+
+  // this week's game, from what's saved in the browser
+  async function confidence() {
+    const d = await FT.getJSON("confidence.json");
+    let e = null;
+    try { e = (JSON.parse(localStorage.getItem("ft-confidence")) || { weeks: {} }).weeks[`${d.season}-${d.week}`]; } catch (_) { /* none */ }
+    const picks = e ? e.rounds.filter((r) => r.pick != null).length : 0;
+    const status = !e ? "Not started" : picks < 13 ? `${picks} of 13 picks made` : e.captain ? "Team set" : "Pick a captain";
+    return list([li(`Week ${d.week} draft`, esc(status)), li("Players in the pool", d.rows.length)]);
+  }
+
+  const PEEK = { vegas, weather, trade, upsets, survivor, waivers, calc, sitstart, confidence };
+
+  // a category with more than three tools spans the row and lays its tools out in a grid
+  $("#tools").innerHTML = CATS.map((c) => {
+    const tools = PAGES.filter((p) => p.cat === c.key);
+    const cols = tools.length % 4 === 0 ? 4 : 3; // full rows: 4 across for 4 or 8 tools, else 3
+    return `<div class="catcard ${c.key} ${tools.length > 3 ? "wide" : ""}" style="--cols:${cols}">
       <div class="catcard-h"><b>${esc(c.label.toUpperCase())}</b><p>${esc(c.blurb)}</p></div>
-      ${PAGES.filter((p) => p.cat === c.key).map((p) => `<a class="tool" href="${page(p.key)}">
+      <div class="cat-tools">${tools.map((p) => `<a class="tool" href="${page(p.key)}">
         <h3>${esc(p.label)}</h3><p>${esc(p.blurb)}</p>
-        <div id="peek-${p.key}" class="muted">Loading…</div></a>`).join("")}</div>`).join("");
+        <div id="peek-${p.key}" class="muted">Loading…</div></a>`).join("")}</div></div>`;
+  }).join("");
 
   for (const p of PAGES) {
+    // a tool without a preview just shows its description, and never stops the rest of the page
+    if (!PEEK[p.key]) { $(`#peek-${p.key}`).remove(); continue; }
     PEEK[p.key]().then((html) => { $(`#peek-${p.key}`).outerHTML = html; })
       .catch(() => { $(`#peek-${p.key}`).textContent = "Not available right now."; });
   }

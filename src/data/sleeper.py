@@ -49,6 +49,8 @@ def players(force: bool = False) -> pd.DataFrame:
         "sleeper_pos": p.get("position"),
         "search_rank": p.get("search_rank"),
         "injury_status": p.get("injury_status"),
+        "injury_body_part": p.get("injury_body_part"),
+        "injury_notes": p.get("injury_notes"),
     } for pid, p in raw.items() if isinstance(p, dict)]
     df = pd.DataFrame(rows)
     if len(df):
@@ -56,12 +58,14 @@ def players(force: bool = False) -> pd.DataFrame:
     return df
 
 
-def trending(lookback_hours: int, force: bool = False) -> pd.DataFrame:
-    """sleeper_id -> adds over the window, for Sleeper's top-100 trending list."""
-    raw = _get_json(config.SLEEPER_TRENDING_URL.format(kind="add"),
-                    f"sleeper_trending_add_{lookback_hours}h.json", 3,
+def trending(lookback_hours: int, force: bool = False, kind: str = "add") -> pd.DataFrame:
+    """sleeper_id -> adds (or drops, kind="drop") over the window, for Sleeper's
+    top-100 trending list. The column is named after the kind: adds / drops."""
+    col = kind + "s"
+    raw = _get_json(config.SLEEPER_TRENDING_URL.format(kind=kind),
+                    f"sleeper_trending_{kind}_{lookback_hours}h.json", 3,
                     params={"lookback_hours": lookback_hours, "limit": 100}, force=force)
     if not raw:
-        return pd.DataFrame(columns=["sleeper_id", "adds"])
-    return pd.DataFrame([{"sleeper_id": str(r["player_id"]), "adds": int(r.get("count", 0))}
+        return pd.DataFrame(columns=["sleeper_id", col])
+    return pd.DataFrame([{"sleeper_id": str(r["player_id"]), col: int(r.get("count", 0))}
                          for r in raw])

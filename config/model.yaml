@@ -21,18 +21,20 @@ breakout:
   established_mult: 1.25
 
 # The value "sweet spot": the board ranks by
-#   score = chance * (floor + (1 - floor) * sweet_spot(market rank))
-# where sweet_spot peaks at `peak_rank` in FantasyPros overall ECR and falls off
-# for stars (already priced in) and for players nobody ranks. Backtested on the
-# 2020-25 preseason boards with that August's rankings. All three are sliders
-# on the site; these are the defaults.
-# Defaults were picked by grid search on those same six seasons (so slightly
-# optimistic): they kept ~6 breakouts per preseason top 20, vs 5.7 ranking by
-# chance alone, while the typical pick's ECR moved from ~95 to ~137.
+#   score = chance * (floor + (1 - floor) * sweet_spot(price rank))
+# where the price rank is the player's rank by OUR trade value going into the
+# week (before breakout odds; see src/tools/value.py), so a cheap player is one
+# we value low today. sweet_spot peaks at `peak_rank` and falls off for stars
+# (already priced in) and for players nobody would roster. All three are
+# sliders on the site; these are the defaults.
+# Backtested on the 2020-25 preseason boards priced with our preseason value
+# then: ~6.8 breakouts per top 20, vs 6.0 pricing by FantasyPros ECR and 5.8
+# ranking by chance alone. These are the defaults the board used with ECR,
+# unchanged, so the gain isn't from re-tuning on the same seasons.
 value:
   floor: 0.2        # 1.0 = ignore price entirely
-  peak_rank: 150    # ~ round 12-13 of a 12-team draft
-  sigma: 0.25       # width in log10(rank): ~ECR 85-265 at half strength
+  peak_rank: 150    # our value rank: ~ the end of 12-team benches
+  sigma: 0.25       # width in log10(rank): ~85-265 at half strength
 
 # L2 regularization strength (higher = flatter, more conservative weights).
 l2: 1.0

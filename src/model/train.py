@@ -156,6 +156,41 @@ def walk_forward(hist: pd.DataFrame) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- #
+#  The live model, shared with the trade value                                  #
+# --------------------------------------------------------------------------- #
+MODEL_PATH = config.CACHE_DIR / "breakout_model.pkl"
+
+
+def save(model: Logit) -> None:
+    """Keep the live model so a tools-only build can still price breakouts."""
+    import pickle
+    MODEL_PATH.write_bytes(pickle.dumps(model))
+
+
+def load() -> Logit | None:
+    import pickle
+    try:
+        return pickle.loads(MODEL_PATH.read_bytes())
+    except Exception:
+        return None
+
+
+def odds(model: Logit, season: int, week: int) -> pd.DataFrame:
+    """gsis_id -> chance he breaks out over the rest of the season (`p`) and
+    the PPR/g a breakout means for him (`target`: the startable bar, or his
+    established level plus the jump, whichever is higher). Established players
+    aren't candidates and aren't listed."""
+    df = snapshot_cached(season, week)
+    if df.empty:
+        return pd.DataFrame(columns=["p", "target"])
+    df = df[df["eligible"]].reset_index(drop=True)
+    start, jump = snap.thresholds()
+    out = pd.DataFrame({"gsis_id": df["gsis_id"], "p": model.predict(features(df)),
+                        "target": np.fmax(df["position"].map(start), df["baseline_ppg"] + df["position"].map(jump))})
+    return out.drop_duplicates("gsis_id").set_index("gsis_id")
+
+
+# --------------------------------------------------------------------------- #
 #  Metrics                                                                     #
 # --------------------------------------------------------------------------- #
 def auc(score, label) -> float:

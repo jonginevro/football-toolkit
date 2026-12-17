@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trade Calculator</title>
+<meta name="description" content="Put any redraft trade on the scale: our player values for both sides, adjusted for roster spots, next to what the experts would say." />
+<script>/* apply the saved theme before first paint (written by common.js) */try{var t=JSON.parse(localStorage.getItem("ft-theme-css")||"null"),r=document.documentElement;if(t)r.dataset.mode=t.mode;else if(matchMedia("(prefers-color-scheme: light)").matches)r.dataset.mode="light"}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,800..900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+<body>
+<header class="topbar" id="topbar" data-page="calc"></header>
+<script src="../assets/common.js"></script>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow" id="asof">Loading…</p>
+    <h2>Trade <em>calculator</em></h2>
+    <p>Put both sides of a deal on the scale. Values are ours (12-team, 1QB PPR redraft, rest of season), with the
+      experts' prices alongside so you know how the other manager will see it.</p>
+  </section>
+
+  <div class="calc">
+    <section class="panel side" aria-labelledby="give-h">
+      <h3 id="give-h"><span>You give</span><span class="tot" id="give-tot">0</span></h3>
+      <div id="give-pick"></div>
+      <ul class="side-list" id="give-list"></ul>
+    </section>
+    <section class="panel side" aria-labelledby="get-h">
+      <h3 id="get-h"><span>You get</span><span class="tot" id="get-tot">0</span></h3>
+      <div id="get-pick"></div>
+      <ul class="side-list" id="get-list"></ul>
+    </section>
+  </div>
+
+  <div class="verdict" id="verdict" hidden>
+    <section class="panel" id="verdict-main"></section>
+    <section class="panel" id="verdict-fill"></section>
+  </div>
+
+  <section class="panel prose spaced-top">
+    <h3>How the calculator works</h3>
+    <p>Each player's value is his <a href="../trade/">Trade Market</a> price this week: projected points a week above a
+      waiver-level player for the rest of the fantasy season, with injuries, workload passed to backups and breakout odds
+      built in. A side's total counts its best player fully and each extra one a little less (×0.85, ×0.72, …), because
+      lineup spots are limited: two players worth 30 don't buy a 60.</p>
+    <p>A deal is <b>fair</b> when the totals are within 3 points or 7% of each other. <b>Experts</b> totals use the same
+      math on the FantasyPros consensus price, which is closer to what most managers believe. A deal we like that the
+      experts call even is the easiest one to get accepted.</p>
+  </section>
+</main>
+
+<footer><p>Values: <a href="../trade/">Trade Market</a>. <span id="generated"></span></p></footer>
+
+<script src="../assets/values.js"></script>
+<script src="calc.js"></script>
+</body>
+</html>

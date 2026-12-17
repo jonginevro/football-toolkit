@@ -11,6 +11,7 @@ Writes docs/data/:
   trade.json           week-by-week trade values for the current season
   upsets.json          this week's long shots, their upset scores and the method's track record
   survivor.json        every team's win chance for each remaining game, for survivor planning
+  confidence.json      the Confidence game's player pool: ratings, card stats, kickoffs
 """
 from __future__ import annotations
 
@@ -26,7 +27,8 @@ from . import config
 from .data import depth, espn, market, sleeper
 from .model import snapshot as snap
 from .model import train
-from .tools import schedule, survivor, trade, upsets, vegas, weather
+from .tools import confidence, schedule, survivor, trade, upsets, vegas, weather
+from .tools import value as ourvalue
 
 GROUP_INFO = {
     "talent": ("Talent", "Draft capital, points per touch, and last year's production."),
@@ -225,6 +227,26 @@ COMMON = {
 }
 
 
+def attach_value(df: pd.DataFrame, season: int, week: int, live: bool, model=None, news=None) -> pd.DataFrame:
+    """Our trade value next to each breakout candidate. The board's price is
+    his rank by our value before any breakout odds (`vrank`; a cheap player is
+    one we value low today). `value` and `upside` (value he'd add if he breaks
+    out) include them, as on the trade market."""
+    base, _, _ = ourvalue.values(season, week, live, **((news or {}) if live else {}))
+    base = base.drop_duplicates("gsis_id")
+    vrank = pd.Series(np.arange(1, len(base) + 1, dtype=float), index=base["gsis_id"])
+    df["vrank"] = df["gsis_id"].map(vrank)
+    if model is not None:
+        full, _, _ = ourvalue.values(season, week, live, **((news or {}) if live else {}),
+                                     breakout=train.odds(model, season, week))
+        full = full.drop_duplicates("gsis_id").set_index("gsis_id")
+    else:
+        full = base.set_index("gsis_id")
+    for c in ("value", "upside", "edge"):
+        df[c] = df["gsis_id"].map(full[c]).round(1) if c in full else np.nan
+    return df
+
+
 def _summary(r: pd.DataFrame) -> dict:
     return {"auc": round(r["auc"].mean(), 3), "auc_draft": round(r["auc_draft"].mean(), 3),
             "auc_prior": round(r["auc_prior"].mean(), 3), "hits20": round(r["hits@20"].mean(), 1),
@@ -253,6 +275,7 @@ def main():
 
     # ---- live board -----------------------------------------------------------
     model = train.fit(hist)
+    train.save(model)
     live = snap.snapshot(season, week)
     live = live[live["eligible"]].reset_index(drop=True)
     if live.empty:
@@ -264,7 +287,9 @@ def main():
     ecr_now, ecr_when = market.ecr_asof(pd.Timestamp.now())
     live["ecr"] = live["gsis_id"].map(ecr_now)
     live["notes"] = manual_notes(live)
-    board_cols = {**COMMON, "headshot": "headshot", "notes": "notes",
+    live = attach_value(live, season, week, True, model, trade.live_news())
+    board_cols = {**COMMON, "vrank": "vrank", "value": "value", "upside": "upside", "edge": "edge",
+                  "headshot": "headshot", "notes": "notes",
                   "recent": "recent_delta", "market": "market_rank",
                   "adds24": "adds_24h", "adds7d": "adds_7d", "injury": "injury",
                   "own": "rostered_pct", "own_chg": "rostered_chg", "ecr": "ecr"}
@@ -273,7 +298,7 @@ def main():
     # ---- history: each season's PRESEASON board, graded on the full season --------
     # (in-season weeks still train the model; they just aren't published)
     # reasons need the model that scored that season; rebuild them per fold
-    hist_cols = {**COMMON, "ecr": "ecr", "season_ppg": "ros_ppg", "season_g": "ros_games",
+    hist_cols = {**COMMON, "ecr": "ecr", "vrank": "vrank", "value": "value", "season_ppg": "ros_ppg", "season_g": "ros_games",
                  "hit": "breakout", "startable": "startable", "next_ppg": "next_ppg"}
     pre = scored[(scored["week"] == 1) & (scored["season"] >= config.FIRST_HISTORY_SEASON)]
     hist_dir = config.SITE_DATA_DIR / "history"
@@ -286,6 +311,7 @@ def main():
         seas["up"], seas["down"] = reasons(seas, fold_model, Xs)
         ecr_then, _ = market.ecr_asof(depth.week_start(int(s), 1))  # that August's rankings
         seas["ecr"] = seas["gsis_id"].map(ecr_then)
+        seas = attach_value(seas, int(s), 1, False)  # priced with our preseason value then
         if "next_ppg" not in seas:
             seas["next_ppg"] = np.nan
         _write(hist_dir / f"{s}.json", {"season": int(s), **table(seas, hist_cols)})
@@ -325,7 +351,8 @@ def tools(season: int, week: int):
                         ("weather", lambda: weather.build(season, week)),
                         ("trade", lambda: trade.build(season, week)),
                         ("upsets", lambda: upsets.build(season, week)),
-                        ("survivor", lambda: survivor.build(season, week))):
+                        ("survivor", lambda: survivor.build(season, week)),
+                        ("confidence", lambda: confidence.build(season, week))):  # reads trade + vegas
         try:
             out = build()
             out["generated"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
